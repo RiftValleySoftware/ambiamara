@@ -190,6 +190,7 @@ Utilisez RVT Chrono sur l’Apple Watch pour contrôler le minuteur sur votre iP
 
 Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Consultez notre site web pour des conseils et plus de détails.";
+"SLUG-ABOUT-PRIVACY-POLICY"                     =   "Politique de confidentialité";
 
 // The iPad setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Commande par Apple Watch";

@@ -190,6 +190,7 @@ Mit RVT Timer auf der Apple Watch kannst du den Timer auf deinem gekoppelten iPh
 
 Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Tipps und weitere Infos findest du auf unserer Website.";
+"SLUG-ABOUT-PRIVACY-POLICY"                     =   "Datenschutzerklärung";
 
 // The iPad setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Steuerung per Apple Watch";

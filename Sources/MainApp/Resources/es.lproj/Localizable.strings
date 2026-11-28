@@ -190,6 +190,7 @@ Usa RVT Mando en el Apple Watch para controlar el temporizador en tu iPhone enla
 
 Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visita nuestro sitio web para ver consejos y más detalles.";
+"SLUG-ABOUT-PRIVACY-POLICY"                     =   "Política de privacidad";
 
 // The iPad setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Control desde el Apple Watch";

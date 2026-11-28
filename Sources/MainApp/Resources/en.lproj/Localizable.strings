@@ -190,6 +190,7 @@ Use RVT Remote on Apple Watch to control the timer on your paired iPhone or a ne
 
 Tap the gear for software credits and licenses.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visit our website for tips and more details.";
+"SLUG-ABOUT-PRIVACY-POLICY"                     =   "Privacy Policy";
 
 // The iPad setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Watch Remote";

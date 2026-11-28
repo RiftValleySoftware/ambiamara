@@ -32,7 +32,7 @@ class RiValT_About_ViewController: RiValT_Base_ViewController {
      */
     @IBOutlet weak var aboutText: UITextView?
 
-    /// The stack that holds the divider, backup help text, and actions.
+    /// The stack that holds the privacy link, divider, backup help text, and actions.
     @IBOutlet private weak var backupActions: UIStackView?
 
     /// The two backup buttons, arranged to fit their localized titles.
@@ -67,7 +67,7 @@ extension RiValT_About_ViewController {
         settingsButton.accessibilityLabel = "SLUG-ACC-ABOUT-SETTINGS-LABEL".localizedVariant
         settingsButton.accessibilityHint = "SLUG-ACC-ABOUT-SETTINGS-HINT".localizedVariant
         navigationItem.rightBarButtonItem = settingsButton
-        configureBackupActions()
+        configureAboutActions()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: RiValT_About_ViewController, _) in
             controller.view.setNeedsLayout()
         }
@@ -105,9 +105,23 @@ extension RiValT_About_ViewController {
 }
 
 extension RiValT_About_ViewController: UIDocumentPickerDelegate {
-    /// Lays out the backup help text and actions below a thin divider.
-    private func configureBackupActions() {
+    /// Lays out the privacy link and the backup actions.
+    private func configureAboutActions() {
         guard let backupActions else { return }
+
+        if let policyURL = URL(string: "https://riftvalleysoftware.com/privacy-policies/standalone-app-privacy-policy/") {
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = "SLUG-ABOUT-PRIVACY-POLICY".localizedVariant
+            configuration.titleLineBreakMode = .byWordWrapping
+            configuration.contentInsets.leading = aboutText?.textContainer.lineFragmentPadding ?? 0
+            let privacyLink = UIButton(configuration: configuration, primaryAction: UIAction { _ in
+                UIApplication.shared.open(policyURL)
+            })
+            privacyLink.contentHorizontalAlignment = .leading
+            privacyLink.accessibilityTraits = .link
+            privacyLink.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            backupActions.addArrangedSubview(privacyLink)
+        }
 
         let divider = UIView()
         divider.backgroundColor = .separator

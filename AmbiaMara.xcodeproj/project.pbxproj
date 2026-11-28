@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0B5C75C67BB94456BE174B31 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0B5C75C67BB94456BE174B34 /* PrivacyInfo.xcprivacy */; };
+		0B5C75C67BB94456BE174B32 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0B5C75C67BB94456BE174B35 /* PrivacyInfo.xcprivacy */; };
+		0B5C75C67BB94456BE174B33 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0B5C75C67BB94456BE174B36 /* PrivacyInfo.xcprivacy */; };
 		10FDEF96AC064B7FB85666E1 /* RiValT_GroupEditor_Popover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF5F90F95A441CF811ECE94 /* RiValT_GroupEditor_Popover.swift */; };
 		27ED03A683344720948D1590 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 27ED03A583344720948D1590 /* Settings.bundle */; };
 		314833AFC1DE417793A4BA4A /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
@@ -290,6 +293,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0B5C75C67BB94456BE174B34 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		0B5C75C67BB94456BE174B35 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		0B5C75C67BB94456BE174B36 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		230D39B6498A4E57B3FEE5E8 /* RemoteStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteStateTests.swift; sourceTree = "<group>"; };
 		27ED03A583344720948D1590 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
 		28354935E7EB4BAE9B1AFE6A /* RiValT_TimerBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_TimerBackup.swift; sourceTree = "<group>"; };
@@ -522,6 +528,7 @@
 			isa = PBXGroup;
 			children = (
 				D43B975D2DA2C1D10028E023 /* Info.plist */,
+				0B5C75C67BB94456BE174B34 /* PrivacyInfo.xcprivacy */,
 				D43B97622DA2C1D10028E023 /* RVT.entitlements */,
 			);
 			path = Meta;
@@ -633,6 +640,7 @@
 				FE8A1A3500B64A18825A0D91 /* Watch_App.docc */,
 				D4A9321F2D64E9CB0028556E /* RiValT_Watch_App_MainContentView.swift */,
 				D4A9322F2D64EA8B0028556E /* Info.plist */,
+				0B5C75C67BB94456BE174B35 /* PrivacyInfo.xcprivacy */,
 				D41CDA1130B8C95900516284 /* InfoPlist.strings */,
 				D4A9322D2D64EA310028556E /* WatchApp.entitlements */,
 				D46BC2172D8612DF0094B052 /* Assets.xcassets */,
@@ -646,6 +654,7 @@
 				D4A932282D64E9CB0028556E /* RiValT_Complications.swift */,
 				53C803D74B6A4A0A994D2CB1 /* Watch_Complications.docc */,
 				D4A932272D64E9CB0028556E /* Info.plist */,
+				0B5C75C67BB94456BE174B36 /* PrivacyInfo.xcprivacy */,
 				D4A9322E2D64EA440028556E /* WatchComplications.entitlements */,
 				D4A932262D64E9CB0028556E /* Assets.xcassets */,
 			);
@@ -1090,6 +1099,7 @@
 				D43B976C2DA2C1D10028E023 /* RVT.storyboard in Resources */,
 				D4D3B9FD2DC4182D00C5CA19 /* Localizable.strings in Resources */,
 				D41CDA1A30B8C95900516284 /* InfoPlist.strings in Resources */,
+				0B5C75C67BB94456BE174B31 /* PrivacyInfo.xcprivacy in Resources */,
 				27ED03A683344720948D1590 /* Settings.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1124,6 +1134,7 @@
 				D46BC2182D8612DF0094B052 /* Assets.xcassets in Resources */,
 				D4C1B6212D806D6E00CEA6BF /* Digital.ttf in Resources */,
 				D41CDA1230B8C95900516284 /* InfoPlist.strings in Resources */,
+				0B5C75C67BB94456BE174B32 /* PrivacyInfo.xcprivacy in Resources */,
 				D4705AA42DD22797002FAC40 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1133,6 +1144,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D4A9322A2D64E9CB0028556E /* Assets.xcassets in Resources */,
+				0B5C75C67BB94456BE174B33 /* PrivacyInfo.xcprivacy in Resources */,
 				D4705AA52DD22797002FAC40 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1386,7 +1398,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1427,7 +1439,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1467,7 +1479,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1513,7 +1525,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1767,7 +1779,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1807,7 +1819,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1846,7 +1858,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1884,7 +1896,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3001;
+				CURRENT_PROJECT_VERSION = 3002;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1994,7 +2006,7 @@
 			repositoryURL = "https://github.com/RiftValleySoftware/RVS_Checkbox";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 3.1.0;
+				minimumVersion = 3.1.1;
 			};
 		};
 		D4C4B70F2819D36800E22ECA /* XCRemoteSwiftPackageReference "RVS_Generic_Swift_Toolbox" */ = {
@@ -2002,7 +2014,7 @@
 			repositoryURL = "https://github.com/RiftValleySoftware/RVS_Generic_Swift_Toolbox";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.18.1;
+				minimumVersion = 1.18.2;
 			};
 		};
 		D4C4B7122819D39B00E22ECA /* XCRemoteSwiftPackageReference "RVS_PersistentPrefs" */ = {
@@ -2010,7 +2022,7 @@
 			repositoryURL = "https://github.com/RiftValleySoftware/RVS_PersistentPrefs";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.17.0;
+				minimumVersion = 1.17.1;
 			};
 		};
 		D4C4B7152819D3D300E22ECA /* XCRemoteSwiftPackageReference "RVS_RetroLEDDisplay" */ = {
@@ -2026,7 +2038,7 @@
 			repositoryURL = "https://github.com/RiftValleySoftware/RVS_BasicGCDTimer";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.8.0;
+				minimumVersion = 1.8.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
