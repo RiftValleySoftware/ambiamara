@@ -243,6 +243,9 @@ class SectionBackgroundView: UICollectionReusableView {
      The background gradient view.
      */
     weak private var _gradientImageView: UIImageView?
+
+    /// Reused across animated layout passes during a timer drag.
+    private let _groupNumberLabel = UILabel()
     
     /* ################################################################## */
     /**
@@ -259,6 +262,17 @@ class SectionBackgroundView: UICollectionReusableView {
         super.init(frame: inFrame)
         self._lastFrame = inFrame
         self.cornerRadius = Self.rowCornerRadius
+
+        self._groupNumberLabel.font = Self._endcapFont
+        self._groupNumberLabel.textColor = UIColor { UIColor.label.resolvedColor(with: $0).inverted }
+        self._groupNumberLabel.textAlignment = .left
+        self._groupNumberLabel.adjustsFontSizeToFitWidth = true
+        self._groupNumberLabel.minimumScaleFactor = 0.5
+        self._groupNumberLabel.isUserInteractionEnabled = false
+        self._groupNumberLabel.isAccessibilityElement = false
+        self._groupNumberLabel.clipsToBounds = true
+        self._groupNumberLabel.isHidden = true
+        self.addSubview(self._groupNumberLabel)
     }
 
     /* ################################################################## */
@@ -267,6 +281,11 @@ class SectionBackgroundView: UICollectionReusableView {
      */
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Keep the endcap pinned even when this decoration is laid out inside a drag animation.
+        UIView.performWithoutAnimation {
+            let width = Self._endcapWidthInDisplayUnits
+            self._groupNumberLabel.frame = CGRect(x: self.bounds.maxX - width, y: self.bounds.minY, width: width, height: self.bounds.height)
+        }
         self._gradientImageView?.removeFromSuperview()
         if !self._lastFrame.isEmpty {
             createGradient(into: self._lastFrame)
@@ -309,51 +328,40 @@ class SectionBackgroundView: UICollectionReusableView {
         
         self._lastFrame = .zero
         
-        guard let group = RiValT_AppDelegate.appDelegateInstance?.timerModel.selectedTimer?.group else { return inLayoutAttributes }
+        guard let model = RiValT_AppDelegate.appDelegateInstance?.timerModel,
+              let group = model.selectedTimer?.group else {
+            self._groupNumberLabel.isHidden = true
+            return inLayoutAttributes
+        }
         self._lastIndexPath = inLayoutAttributes.indexPath
-        let isSelected = group.index == inLayoutAttributes.indexPath.section
+        let section = inLayoutAttributes.indexPath.section
+        let isSelected = group.index == section
         let isDarkMode = myController?.isDarkMode ?? false
         let isHighContrastMode = myController?.isHighContrastMode ?? false
         
         self._lastFrame =  isSelected ? CGRect(origin: .zero, size: inLayoutAttributes.frame.size) : .zero
         
-        self.subviews.forEach { $0.removeFromSuperview() }
+        self._gradientImageView?.removeFromSuperview()
 
-        guard (0..<(RiValT_AppDelegate.appDelegateInstance?.timerModel.count ?? 0)).contains(inLayoutAttributes.indexPath.section),
-           let tempGroup = RiValT_AppDelegate.appDelegateInstance?.timerModel[inLayoutAttributes.indexPath.section]
-        else {
+        guard (0..<model.count).contains(section) else {
             myGroup = nil
+            self._groupNumberLabel.isHidden = true
             self._gradientImageView?.isHidden = true
             return inLayoutAttributes
         }
 
-        myGroup = tempGroup
+        myGroup = model[section]
 
         self._gradientImageView?.isHidden = isHighContrastMode || !isSelected
         self.backgroundColor = isSelected && isHighContrastMode ? .systemBackground.inverted : .clear
 
-        // If we have more than one group, we add a number to the right end, identifying the group.
-        if group.index == inLayoutAttributes.indexPath.section,
-           (1 < group.model?.count ?? 0) || (1 < group.count) {
-            let groupNumberLabel = UILabel()
-            groupNumberLabel.backgroundColor = isDarkMode ? UIColor(white: Self._lightModeMax, alpha: 1.0) : UIColor(white: Self._darkModeMax, alpha: 1.0)
-            groupNumberLabel.font = Self._endcapFont
-            groupNumberLabel.textColor = .label.inverted
-            groupNumberLabel.textAlignment = .left
-            groupNumberLabel.adjustsFontSizeToFitWidth = true
-            groupNumberLabel.minimumScaleFactor = 0.5
-            groupNumberLabel.text = " \(String(myController?.displayedGroupNumber(for: inLayoutAttributes.indexPath.section) ?? (inLayoutAttributes.indexPath.section + 1))) "
-            groupNumberLabel.isUserInteractionEnabled = false
-            groupNumberLabel.isAccessibilityElement = false
-            self.addSubview(groupNumberLabel)
-            groupNumberLabel.translatesAutoresizingMaskIntoConstraints = false
-            groupNumberLabel.topAnchor.constraint(equalTo: self.topAnchor, constant: 0).isActive = true
-            groupNumberLabel.bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -0).isActive = true
-            groupNumberLabel.rightAnchor.constraint(equalTo: self.rightAnchor, constant: -0).isActive = true
-            groupNumberLabel.widthAnchor.constraint(equalToConstant: Self._endcapWidthInDisplayUnits).isActive = true
-            groupNumberLabel.cornerRadius = 0
-            groupNumberLabel.clipsToBounds = true
+        let showsGroupNumber = isSelected && (1 < model.count || 1 < group.count)
+        if showsGroupNumber {
+            self._groupNumberLabel.backgroundColor = UIColor(white: isDarkMode ? Self._lightModeMax : Self._darkModeMax, alpha: 1.0)
+            let number = myController?.displayedGroupNumber(for: section) ?? (section + 1)
+            self._groupNumberLabel.text = " \(number) "
         }
+        self._groupNumberLabel.isHidden = !showsGroupNumber
 
         // Background taps are handled separately from timer taps.
         if nil != myGroup,
