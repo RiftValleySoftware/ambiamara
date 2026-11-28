@@ -43,6 +43,7 @@ import RVS_UIKit_Toolbox
  
  If there is more than one row, or more than one timer in a group, then a number will appear, at the right end of the row selection highlight.
  
+ Tapping a timer selects that timer and its group.
  Tapping an unselected row's background selects the group's first timer.
  In the selected row, only the background to the right of the last timer selects the first timer.
  
@@ -276,6 +277,7 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     private let _toolbarBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
     private let _headerBlurTint = CAGradientLayer()
     private let _toolbarBlurTint = CAGradientLayer()
+    private let _toolbarBlurTintMask = CAGradientLayer()
 
     /* ############################################################## */
     /**
@@ -443,6 +445,8 @@ extension RiValT_GroupEditor_ViewController {
         self.toolbar?.standardAppearance = appearance
         self.toolbar?.scrollEdgeAppearance = appearance
 
+        self._headerBlurTint.opacity = 0.76
+        self._toolbarBlurTint.mask = self._toolbarBlurTintMask
         if let collectionView = self.collectionView {
             if #available(iOS 26.0, *) {
                 collectionView.topEdgeEffect.isHidden = true
@@ -455,7 +459,7 @@ extension RiValT_GroupEditor_ViewController {
                 self.view.insertSubview(blur, aboveSubview: collectionView)
             }
         }
-        self.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: RiValT_GroupEditor_ViewController, _) in
+        self.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (controller: RiValT_GroupEditor_ViewController, _) in
             controller.view.setNeedsLayout()
         }
     }
@@ -565,12 +569,20 @@ extension RiValT_GroupEditor_ViewController {
 
         // Match the screen gradient so the material blends into the background around the rows.
         let background = self.gradientLayer as? CAGradientLayer
+        let backgroundFrame = background?.frame ?? bounds
         let solidColor = (self.view.backgroundColor ?? .systemBackground).resolvedColor(with: self.traitCollection).cgColor
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        tint.frame = (background?.frame ?? bounds).offsetBy(dx: -frame.minX, dy: -frame.minY)
+        tint.frame = backgroundFrame.offsetBy(dx: -frame.minX, dy: -frame.minY)
         tint.colors = background?.colors ?? [solidColor, solidColor]
-        tint.opacity = !atTop && !self.isDarkMode ? 0.93 : 0.76
+        if !atTop {
+            // Keep the blur above the toolbar and match the background beneath its controls.
+            let mask = self._toolbarBlurTintMask
+            mask.frame = frame.offsetBy(dx: -backgroundFrame.minX, dy: -backgroundFrame.minY)
+            mask.colors = [UIColor.black.withAlphaComponent(self.isDarkMode ? 0.76 : 0.93).cgColor,
+                           UIColor.black.cgColor, UIColor.black.cgColor]
+            mask.locations = [0, NSNumber(value: Double(insideFade / frame.height)), 1]
+        }
         CATransaction.commit()
 
         guard blur.frame != frame else { return }
@@ -987,10 +999,7 @@ extension RiValT_GroupEditor_ViewController {
             if let timer = self.timerModel.selectedTimer,
                let indexPath = timer.indexPath,
                let collectionView = self.collectionView {
-                let oldValue = RiValT_Settings().oneTapEditing
-                RiValT_Settings().oneTapEditing = false
-                self.collectionView(collectionView, didSelectItemAt: IndexPath(item: indexPath.item, section: indexPath.section))
-                RiValT_Settings().oneTapEditing = oldValue
+                self.selectTimer(at: indexPath, in: collectionView, allowsEditing: false)
                 self.watchDelegate?.publishSnapshot()
             }
         }
@@ -1148,7 +1157,7 @@ extension RiValT_GroupEditor_ViewController {
         guard let section = (0..<self.timerModel.count).first(where: { groupFrame(at: $0)?.contains(location) == true }) else { return }
 
         guard self.timerModel[section].isSelected else {
-            self.collectionView(collectionView, didSelectItemAt: IndexPath(item: 0, section: section))
+            self.selectTimer(at: IndexPath(item: 0, section: section), in: collectionView, allowsEditing: false)
             self.watchDelegate?.publishSnapshot()
             return
         }
@@ -1564,25 +1573,24 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDelegate {
     private func selectTimer(at inIndexPath: IndexPath, in inCollectionView: UICollectionView, allowsEditing: Bool) {
         guard self._groupDrag == nil, (0..<self.timerModel.count).contains(inIndexPath.section) else { return }
         let group = self.timerModel[inIndexPath.section]
-        let shouldEdit: Bool
-        if group.isSelected {
-            guard let timer = self.timerModel.getTimer(at: inIndexPath) else { return }
-            timer.isSelected = true
-            shouldEdit = allowsEditing && RiValT_Settings().oneTapEditing
-        } else {
+        let groupWasSelected = group.isSelected
+        let timerAtIndexPath = self.timerModel.getTimer(at: inIndexPath)
+        // The hidden add slot in an unselected row acts as part of the row background.
+        guard let timer = timerAtIndexPath ?? (groupWasSelected ? nil : group.first) else { return }
+
+        if !groupWasSelected {
             // Discard any tap already in progress. Starting this row takes two fresh taps.
             self.rowDoubleTapRecognizer?.isEnabled = false
             self.rowDoubleTapRecognizer?.isEnabled = true
-            group.first?.isSelected = true
-            shouldEdit = false
         }
+        timer.isSelected = true
 
         self._lastScrollPos = inCollectionView.contentOffset
         self.impactHaptic()
         self.updateSettings()
         self.updateSnapshot(reloadingData: true)
 
-        if shouldEdit {
+        if allowsEditing, timerAtIndexPath != nil, RiValT_Settings().oneTapEditing {
             self.goEditYourself()
         }
     }

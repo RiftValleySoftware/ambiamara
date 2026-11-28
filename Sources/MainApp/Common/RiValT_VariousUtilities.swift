@@ -716,11 +716,10 @@ class RiValT_TimerArray_IconCell: RiValT_BaseCollectionCell {
     /// Unselected cells use dark fills in light appearance and light fills in dark appearance.
     private static let _unselectedTextColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }
 
-    /// Describes whether activating this cell selects its group, edits the preset, or opens the timer.
+    /// Describes whether activating this cell selects or edits the timer.
     override var accessibilityHint: String? {
         get {
-            guard item?.group?.isSelected == true else { return "SLUG-ACC-COLLECTION-SELECT-GROUP-HINT".localizedVariant }
-            return (RiValT_Settings().oneTapEditing ? "SLUG-ACC-COLLECTION-EDIT-TIMER-HINT" : "SLUG-ACC-COLLECTION-TIMER-HINT").localizedVariant
+            (RiValT_Settings().oneTapEditing ? "SLUG-ACC-COLLECTION-EDIT-TIMER-HINT" : "SLUG-ACC-COLLECTION-TIMER-HINT").localizedVariant
         }
         set { super.accessibilityHint = newValue }
     }

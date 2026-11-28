@@ -302,7 +302,6 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-ACC-COLLECTION-GROUP-ADD-HINT"            =   "Cria um grupo e seleciona seu primeiro temporizador.";
 
 // Activation of a timer cell depends on its group and the One Tap Timer Editing preference.
-"SLUG-ACC-COLLECTION-SELECT-GROUP-HINT"         =   "Seleciona este grupo e seu primeiro temporizador.";
 "SLUG-ACC-COLLECTION-EDIT-TIMER-HINT"           =   "Abre este temporizador para edição.";
 
 // VoiceOver actions for the selected group. Earlier and later refer to the vertical list order.

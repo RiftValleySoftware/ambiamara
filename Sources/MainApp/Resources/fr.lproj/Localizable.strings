@@ -302,7 +302,6 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-ACC-COLLECTION-GROUP-ADD-HINT"            =   "Crée un groupe et sélectionne son premier minuteur.";
 
 // Activation of a timer cell depends on its group and the One Tap Timer Editing preference.
-"SLUG-ACC-COLLECTION-SELECT-GROUP-HINT"         =   "Sélectionne ce groupe et son premier minuteur.";
 "SLUG-ACC-COLLECTION-EDIT-TIMER-HINT"           =   "Ouvre ce minuteur pour le modifier.";
 
 // VoiceOver actions for the selected group. Earlier and later refer to the vertical list order.

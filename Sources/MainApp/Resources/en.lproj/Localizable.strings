@@ -302,7 +302,6 @@ Tap the gear for software credits and licenses.";
 "SLUG-ACC-COLLECTION-GROUP-ADD-HINT"            =   "Creates a group and selects its first timer.";
 
 // Activation of a timer cell depends on its group and the One Tap Timer Editing preference.
-"SLUG-ACC-COLLECTION-SELECT-GROUP-HINT"         =   "Selects this group and its first timer.";
 "SLUG-ACC-COLLECTION-EDIT-TIMER-HINT"           =   "Opens this timer for editing.";
 
 // VoiceOver actions for the selected group. Earlier and later refer to the vertical list order.
