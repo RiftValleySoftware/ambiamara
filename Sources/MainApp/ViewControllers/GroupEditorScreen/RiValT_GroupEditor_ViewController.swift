@@ -75,7 +75,7 @@ import RVS_UIKit_Toolbox
  
  ### About This App Button
  
- Tapping on this button will dismiss the popover, and bring in the "About This App" Screen.
+ Tapping on this button will dismiss the popover, and bring in the "About This App" Screen. The app name in the navigation bar also opens this screen.
  
  ## GROUP SETTINGS
  
@@ -397,6 +397,22 @@ extension RiValT_GroupEditor_ViewController {
         super.viewDidLoad()
         RiValT_AppDelegate.appDelegateInstance?.groupEditorController = self
         self.navigationItem.backButtonTitle = "SLUG-TIMERS-BACK".localizedVariant
+
+        var titleConfiguration = UIButton.Configuration.plain()
+        titleConfiguration.title = self.navigationItem.title
+        titleConfiguration.baseForegroundColor = .label
+        titleConfiguration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .preferredFont(forTextStyle: .headline)
+            return attributes
+        }
+        let titleButton = UIButton(configuration: titleConfiguration, primaryAction: UIAction { [weak self] _ in
+            self?.openAboutScreen()
+        })
+        titleButton.titleLabel?.adjustsFontForContentSizeCategory = true
+        titleButton.accessibilityHint = "SLUG-ACC-ABOUT-HINT".localizedVariant
+        self.navigationItem.titleView = titleButton
+
         self.groupSummaryLabel?.maximumContentSizeCategory = .extraExtraExtraLarge
         self.collectionView?.isDirectionalLockEnabled = true
         let doubleTapper = UITapGestureRecognizer(target: self, action: #selector(self.groupDoubleTapped))

@@ -182,7 +182,11 @@ GEDRÜCKT HALTEN: Zeigt einen Schieberegler an, mit dem du die verbleibende Zeit
 // MARK: About Screen
 
 "SLUG-NAME-VERSION-FORMAT"                      =   "%@ - %@ (%@)";
-"SLUG-ABOUT-MAIN-TEXT"                          =   "Stelle einen Timer ein oder lasse mehrere Timer nacheinander laufen. Wähle eine Digital-, Kreis- oder Ampelanzeige. RVT meldet sich, wenn die Zeit abläuft.
+"SLUG-ABOUT-MAIN-TEXT"                          =   "Mit Rift Valley Timer behältst du beim Kochen, beim Training oder bei einem Vortrag die Zeit im Blick. Stelle einen einzelnen Timer ein oder speichere eine Gruppe von Timern, die nacheinander laufen. Schalte „Timer zusammenfassen“ ein, um die Restzeit der ganzen Gruppe zu sehen.
+
+Wähle eine Digital-, Kreis- oder Ampelanzeige. Lege fest, wann die Anzeige zur Warnung gelb wird und wann sie kurz vor Ablauf der Zeit rot wird. Wähle einen Ton für das Ende des letzten Timers.
+
+Mit RVT Timer auf der Apple Watch kannst du den Timer auf deinem gekoppelten iPhone oder einem iPad in der Nähe steuern. Die Restzeit kannst du auch auf dem Zifferblatt sehen.
 
 Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Tipps und weitere Infos findest du auf unserer Website.";

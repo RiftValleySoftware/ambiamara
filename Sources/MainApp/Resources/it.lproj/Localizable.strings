@@ -182,7 +182,11 @@ PRESSIONE PROLUNGATA: Mostra un cursore per regolare il tempo rimanente.";
 // MARK: About Screen
 
 "SLUG-NAME-VERSION-FORMAT"                      =   "%@ - %@ (%@)";
-"SLUG-ABOUT-MAIN-TEXT"                          =   "Imposta un timer o avvia un gruppo di timer in sequenza. Scegli un display digitale, ad anello o a semaforo. RVT ti avvisa quando il tempo è scaduto.
+"SLUG-ABOUT-MAIN-TEXT"                          =   "Rift Valley Timer ti aiuta a tenere d’occhio il tempo mentre cucini, ti alleni o fai una presentazione. Imposta un solo timer o salva un gruppo di timer che partono in sequenza. Attiva «Combina i timer» per vedere quanto tempo resta per tutto il gruppo.
+
+Scegli un display digitale, ad anello o a semaforo. Imposta quando il display diventa giallo per avvisarti e rosso quando il tempo sta per scadere. Scegli un suono per la fine dell’ultimo timer.
+
+Usa RVT Timer su Apple Watch per controllare il timer sul tuo iPhone abbinato o su un iPad nelle vicinanze. Puoi vedere il tempo rimasto anche sul quadrante dell’orologio.
 
 Tocca l’ingranaggio per vedere i crediti e le licenze del software.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visita il nostro sito web per suggerimenti e altri dettagli.";

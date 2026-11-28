@@ -182,7 +182,11 @@ LONG-PRESS: Brings up a slider, allowing you to set the time to any point.";
 // MARK: About Screen
 
 "SLUG-NAME-VERSION-FORMAT"                      =   "%@ - %@ (%@)";
-"SLUG-ABOUT-MAIN-TEXT"                          =   "Set a timer or run a group of timers in order. Choose a digital, ring, or stoplight display. RVT alerts you when time is up.
+"SLUG-ABOUT-MAIN-TEXT"                          =   "Rift Valley Timer helps you keep track of time while you cook, work out, or give a talk. Set one timer or save a group of timers that run in order. Turn on Combine Timers to see how much time is left in the whole group.
+
+Choose digits, a ring, or stoplights. Set when the display turns yellow to warn you and red when time is almost up. Pick a sound for when the last timer ends.
+
+Use RVT Remote on Apple Watch to control the timer on your paired iPhone or a nearby iPad. You can also see the time left on your watch face.
 
 Tap the gear for software credits and licenses.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visit our website for tips and more details.";

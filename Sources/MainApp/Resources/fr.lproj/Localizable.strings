@@ -182,7 +182,11 @@ APPUYER LONGUEMENT : Affiche un curseur pour régler le temps restant.";
 // MARK: About Screen
 
 "SLUG-NAME-VERSION-FORMAT"                      =   "%@ - %@ (%@)";
-"SLUG-ABOUT-MAIN-TEXT"                          =   "Réglez un minuteur ou lancez plusieurs minuteurs à la suite. Choisissez un affichage numérique, circulaire ou tricolore. RVT vous avertit quand le temps est écoulé.
+"SLUG-ABOUT-MAIN-TEXT"                          =   "Rift Valley Timer vous aide à garder un œil sur le temps quand vous cuisinez, faites du sport ou donnez une présentation. Réglez un seul minuteur ou enregistrez un groupe de minuteurs qui se lancent à la suite. Activez « Combiner les minuteurs » pour voir le temps restant pour tout le groupe.
+
+Choisissez un affichage numérique, circulaire ou tricolore. Réglez le moment où l’affichage passe au jaune pour vous avertir, puis au rouge quand le temps est presque écoulé. Choisissez un son pour la fin du dernier minuteur.
+
+Utilisez RVT Chrono sur l’Apple Watch pour contrôler le minuteur sur votre iPhone jumelé ou sur un iPad à proximité. Vous pouvez aussi voir le temps restant sur le cadran de votre montre.
 
 Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Consultez notre site web pour des conseils et plus de détails.";

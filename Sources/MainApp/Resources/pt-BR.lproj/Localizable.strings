@@ -182,7 +182,11 @@ MANTER PRESSIONADO: Mostra um controle deslizante para ajustar o tempo restante.
 // MARK: About Screen
 
 "SLUG-NAME-VERSION-FORMAT"                      =   "%@ - %@ (%@)";
-"SLUG-ABOUT-MAIN-TEXT"                          =   "Ajuste um temporizador ou inicie um grupo de temporizadores em sequência. Escolha um mostrador digital, circular ou de semáforo. O RVT avisa quando o tempo acaba.
+"SLUG-ABOUT-MAIN-TEXT"                          =   "O Rift Valley Timer ajuda você a acompanhar o tempo enquanto cozinha, treina ou dá uma palestra. Ajuste um só temporizador ou salve um grupo de temporizadores que funcionam em sequência. Ative “Combinar temporizadores” para ver quanto tempo falta para o grupo todo.
+
+Escolha um mostrador digital, circular ou de semáforo. Defina quando o mostrador fica amarelo para avisar você e quando fica vermelho, perto do fim. Escolha um som para quando o último temporizador terminar.
+
+Use o RVT Remoto no Apple Watch para controlar o temporizador no iPhone emparelhado ou em um iPad por perto. Você também pode ver o tempo restante no mostrador do relógio.
 
 Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visite nosso site para ver dicas e mais detalhes.";
