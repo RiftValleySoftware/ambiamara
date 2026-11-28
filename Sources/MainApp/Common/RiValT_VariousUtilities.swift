@@ -154,18 +154,6 @@ class SoundBarButtonItem: BaseCustomBarButtonItem {
 
 /* ###################################################################################################################################### */
 // MARK: Custom Group Border Decorator
-/// A group-number label that exposes timer selection to VoiceOver.
-private final class GroupNumberLabel: UILabel {
-    /// The editor that handles selection within the numbered timer group.
-    weak var controller: RiValT_GroupEditor_ViewController?
-
-    /// Selects the next timer in the group when accessibility activates the label.
-    override func accessibilityActivate() -> Bool {
-        controller?.selectNextTimerInGroup() ?? false
-    }
-}
-
-/* ###################################################################################################################################### */
 /**
  This class draws a border around the currently selected group.
  */
@@ -178,16 +166,10 @@ class SectionBackgroundView: UICollectionReusableView {
     
     /* ############################################################## */
     /**
-     The font to be used for the endcap button.
+     The font to be used for the group number.
      */
     private static let _endcapFont = UIFont.systemFont(ofSize: 30)
     
-    /* ############################################################## */
-    /**
-     The font to be used for the endcap button.
-     */
-    private static let _endcapFontButton = UIFont.boldSystemFont(ofSize: 40)
-
     /* ################################################################## */
     /**
      The width of the group endcap.
@@ -278,7 +260,7 @@ class SectionBackgroundView: UICollectionReusableView {
         self._lastFrame = inFrame
         self.cornerRadius = Self.rowCornerRadius
     }
-    
+
     /* ################################################################## */
     /**
      The background gradient view.
@@ -353,12 +335,16 @@ class SectionBackgroundView: UICollectionReusableView {
         // If we have more than one group, we add a number to the right end, identifying the group.
         if group.index == inLayoutAttributes.indexPath.section,
            (1 < group.model?.count ?? 0) || (1 < group.count) {
-            let groupNumberLabel = GroupNumberLabel()
+            let groupNumberLabel = UILabel()
             groupNumberLabel.backgroundColor = isDarkMode ? UIColor(white: Self._lightModeMax, alpha: 1.0) : UIColor(white: Self._darkModeMax, alpha: 1.0)
+            groupNumberLabel.font = Self._endcapFont
+            groupNumberLabel.textColor = .label.inverted
             groupNumberLabel.textAlignment = .left
             groupNumberLabel.adjustsFontSizeToFitWidth = true
             groupNumberLabel.minimumScaleFactor = 0.5
             groupNumberLabel.text = " \(String(myController?.displayedGroupNumber(for: inLayoutAttributes.indexPath.section) ?? (inLayoutAttributes.indexPath.section + 1))) "
+            groupNumberLabel.isUserInteractionEnabled = false
+            groupNumberLabel.isAccessibilityElement = false
             self.addSubview(groupNumberLabel)
             groupNumberLabel.translatesAutoresizingMaskIntoConstraints = false
             groupNumberLabel.topAnchor.constraint(equalTo: self.topAnchor, constant: 0).isActive = true
@@ -367,31 +353,9 @@ class SectionBackgroundView: UICollectionReusableView {
             groupNumberLabel.widthAnchor.constraint(equalToConstant: Self._endcapWidthInDisplayUnits).isActive = true
             groupNumberLabel.cornerRadius = 0
             groupNumberLabel.clipsToBounds = true
-            if 1 < group.count, !RiValT_Settings().combineTimers {
-                groupNumberLabel.font = Self._endcapFontButton
-                groupNumberLabel.isAccessibilityElement = true
-                groupNumberLabel.accessibilityLabel = "SLUG-ACC-GROUP-BUTTON-LABEL".localizedVariant
-                groupNumberLabel.accessibilityHint = "SLUG-ACC-GROUP-BUTTON-HINT".localizedVariant
-                groupNumberLabel.accessibilityTraits = .button
-                groupNumberLabel.controller = myController
-                groupNumberLabel.textColor = UIColor(named: "Selected-Cell-Action-Color")
-                groupNumberLabel.isUserInteractionEnabled = true
-                let numberTapper = UITapGestureRecognizer(target: RiValT_AppDelegate.appDelegateInstance?.groupEditorController, action: #selector(RiValT_GroupEditor_ViewController.groupBackgroundNumberTapped))
-                if let doubleTapper = myController?.rowDoubleTapRecognizer {
-                    numberTapper.require(toFail: doubleTapper)
-                }
-                groupNumberLabel.addGestureRecognizer(numberTapper)
-            } else {
-                groupNumberLabel.font = Self._endcapFont
-                groupNumberLabel.textColor = .label.inverted
-                groupNumberLabel.isUserInteractionEnabled = false
-                groupNumberLabel.isAccessibilityElement = false
-                groupNumberLabel.accessibilityLabel = nil
-                groupNumberLabel.accessibilityHint = nil
-            }
         }
 
-        // This allows us to select the group, when there's a tap, anywhere on the line.
+        // Background taps are handled separately from timer taps.
         if nil != myGroup,
            nil == self.myTapRecognizer {
             let tapper = UITapGestureRecognizer(target: RiValT_AppDelegate.appDelegateInstance?.groupEditorController, action: #selector(RiValT_GroupEditor_ViewController.groupBackgroundTapped))

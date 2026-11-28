@@ -297,9 +297,6 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-ACC-COLLECTION-TIMER-ADD-LABEL"           =   "Adicionar um temporizador";
 "SLUG-ACC-COLLECTION-TIMER-ADD-HINT"            =   "Cria e seleciona um novo temporizador.";
 
-"SLUG-ACC-GROUP-BUTTON-LABEL"                   =   "Alterar o temporizador selecionado";
-"SLUG-ACC-GROUP-BUTTON-HINT"                    =   "Muda o temporizador selecionado neste grupo.";
-
 // The two plus buttons at the end of a timer row and below all groups have different effects.
 "SLUG-ACC-COLLECTION-GROUP-ADD-LABEL"           =   "Adicionar um grupo";
 "SLUG-ACC-COLLECTION-GROUP-ADD-HINT"            =   "Cria um grupo e seleciona seu primeiro temporizador.";

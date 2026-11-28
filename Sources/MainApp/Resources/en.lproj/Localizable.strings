@@ -297,9 +297,6 @@ Tap the gear for software credits and licenses.";
 "SLUG-ACC-COLLECTION-TIMER-ADD-LABEL"           =   "Add A New Timer";
 "SLUG-ACC-COLLECTION-TIMER-ADD-HINT"            =   "Selecting this, creates and selects a new timer.";
 
-"SLUG-ACC-GROUP-BUTTON-LABEL"                   =   "Change the Selected Timer";
-"SLUG-ACC-GROUP-BUTTON-HINT"                    =   "Selecting this, changes the selected timer, within this group.";
-
 // The two plus buttons at the end of a timer row and below all groups have different effects.
 "SLUG-ACC-COLLECTION-GROUP-ADD-LABEL"           =   "Add a New Group";
 "SLUG-ACC-COLLECTION-GROUP-ADD-HINT"            =   "Creates a group and selects its first timer.";

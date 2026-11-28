@@ -43,7 +43,8 @@ import RVS_UIKit_Toolbox
  
  If there is more than one row, or more than one timer in a group, then a number will appear, at the right end of the row selection highlight.
  
- When Combine Timers is off and the group has multiple timers, tapping this number selects the next timer, wrapping to the first after the last.
+ Tapping an unselected row's background selects the group's first timer.
+ In the selected row, only the background to the right of the last timer selects the first timer.
  
  ## GLOBAL SETTINGS
  
@@ -1204,43 +1205,21 @@ extension RiValT_GroupEditor_ViewController {
     }
 
     /* ############################################################## */
-    /** Selects an unselected row without editing a timer. */
+    /** Selects the first timer from the row background. */
     @objc func groupBackgroundTapped(_ inTapGesture: UITapGestureRecognizer) {
-        if let backgroundView = inTapGesture.view as? SectionBackgroundView,
-           let collectionView = self.collectionView,
-           let group = backgroundView.myGroup,
-           let groupIndex = group.index,
-           (0..<(self.timerModel?.count ?? 0)).contains(groupIndex),
-           !group.isSelected {
-            self.collectionView(collectionView, didSelectItemAt: IndexPath(item: 0, section: groupIndex))
-            self.watchDelegate?.publishSnapshot()
-        }
-    }
-    
-    /* ############################################################## */
-    /**
-     The number at the end of a group was hit.
-     
-     - parameter inTapGesture: The tap that caused the call.
-     */
-    @objc func groupBackgroundNumberTapped(_ inTapGesture: UITapGestureRecognizer) {
-        selectNextTimerInGroup()
-    }
+        guard let backgroundView = inTapGesture.view as? SectionBackgroundView,
+              let collectionView = self.collectionView,
+              let group = backgroundView.myGroup,
+              let firstTimer = group.first, !firstTimer.isSelected,
+              let indexPath = firstTimer.indexPath else { return }
 
-    /// Cycles selection within the group when timers are shown separately.
-    ///
-    /// - Returns: Whether the selection advanced.
-    @discardableResult
-    func selectNextTimerInGroup() -> Bool {
-        guard self._groupDrag == nil, !RiValT_Settings().combineTimers, let timer = self.timerModel.selectedTimer,
-              let group = timer.group, group.count > 1, let path = timer.indexPath, let collectionView else { return false }
-        let next = IndexPath(item: (path.item + 1) % group.count, section: path.section)
-        let oldValue = RiValT_Settings().oneTapEditing
-        RiValT_Settings().oneTapEditing = false
-        self.collectionView(collectionView, didSelectItemAt: next)
-        RiValT_Settings().oneTapEditing = oldValue
-        self.watchDelegate?.publishSnapshot()
-        return true
+        if group.isSelected {
+            let lastTimerIndexPath = IndexPath(item: group.count - 1, section: indexPath.section)
+            guard let lastTimerFrame = collectionView.layoutAttributesForItem(at: lastTimerIndexPath)?.frame,
+                  inTapGesture.location(in: collectionView).x > lastTimerFrame.maxX else { return }
+        }
+
+        self.selectTimer(at: indexPath, in: collectionView, allowsEditing: false)
     }
 }
 
@@ -1578,13 +1557,18 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDelegate {
     func collectionView(_ inCollectionView: UICollectionView,
                         didSelectItemAt inIndexPath: IndexPath
     ) {
+        self.selectTimer(at: inIndexPath, in: inCollectionView, allowsEditing: true)
+    }
+
+    /// Applies a timer selection and optionally opens the editor for a direct timer tap.
+    private func selectTimer(at inIndexPath: IndexPath, in inCollectionView: UICollectionView, allowsEditing: Bool) {
         guard self._groupDrag == nil, (0..<self.timerModel.count).contains(inIndexPath.section) else { return }
         let group = self.timerModel[inIndexPath.section]
         let shouldEdit: Bool
         if group.isSelected {
             guard let timer = self.timerModel.getTimer(at: inIndexPath) else { return }
             timer.isSelected = true
-            shouldEdit = RiValT_Settings().oneTapEditing
+            shouldEdit = allowsEditing && RiValT_Settings().oneTapEditing
         } else {
             // Discard any tap already in progress. Starting this row takes two fresh taps.
             self.rowDoubleTapRecognizer?.isEnabled = false
