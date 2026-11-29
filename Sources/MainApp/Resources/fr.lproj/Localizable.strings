@@ -147,6 +147,7 @@ APPUYER LONGUEMENT : Affiche un curseur pour régler le temps restant.";
 "SLUG-START-IN-FINAL"                          =   "Démarrer en phase finale";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Désactive l’avertissement.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Démarre en phase d’avertissement.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Démarre en phase finale.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Reste en phase d’avertissement";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Reste en phase finale";
 "SLUG-HOURS"                                    =   "Heures";

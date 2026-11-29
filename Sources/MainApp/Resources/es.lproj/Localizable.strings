@@ -147,6 +147,7 @@ MANTENER PULSADO: Muestra un regulador con el que puedes ajustar el tiempo resta
 "SLUG-START-IN-FINAL"                          =   "Empezar en fase final";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Desactiva la fase de aviso.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Empieza en fase de aviso.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Empieza en fase final.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Permanece en fase de aviso";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Permanece en fase final";
 "SLUG-HOURS"                                    =   "Horas";

@@ -58,6 +58,22 @@ class RiValT_EditTimer_ViewController: RiValT_Base_ViewController {
             case .finalTime: return "Final-Color"
             }
         }
+
+        /// Shades for the small phase caption on the editor's light and dark backgrounds.
+        fileprivate var captionColor: UIColor {
+            UIColor { traits in
+                guard traits.accessibilityContrast != .high else { return UIColor.label.resolvedColor(with: traits) }
+                let dark = traits.userInterfaceStyle == .dark
+                switch self {
+                case .setTime:
+                    return UIColor.label.resolvedColor(with: traits)
+                case .warnTime:
+                    return dark ? UIColor.systemYellow.resolvedColor(with: traits) : UIColor(red: 0.40, green: 0.29, blue: 0, alpha: 1)
+                case .finalTime:
+                    return dark ? UIColor(red: 1, green: 0.44, blue: 0.42, alpha: 1) : UIColor(red: 0.63, green: 0, blue: 0, alpha: 1)
+                }
+            }
+        }
     }
     
     /* ################################################################################################################################## */
@@ -94,6 +110,9 @@ class RiValT_EditTimer_ViewController: RiValT_Base_ViewController {
 
     /// The stacked phase controls need this much usable height to leave room for the centered picker.
     private static let _minimumHeightForStackedControls: CGFloat = 320
+
+    private static let _captionInset: CGFloat = 4
+    private static let _captionTitleSpacing: CGFloat = 8
     
     /* ############################################################## */
     /**
@@ -130,18 +149,27 @@ class RiValT_EditTimer_ViewController: RiValT_Base_ViewController {
      */
     @IBOutlet weak var setTimeContainerView: UIStackView?
 
-    /// The phase selector and its title share a row at compact heights.
+    /// The stack containing the phase selector, starting phase caption, and title.
     @IBOutlet private weak var phaseSelectionStack: UIStackView?
+    /// The selector and title share this row at compact heights.
+    private let phaseSelectorRow = UIStackView()
+    private let phaseTitleRow = UIView()
 
     /// The storyboard stack containing Play and the associated controls.
     @IBOutlet weak var playControlsStack: UIStackView?
 
+    /// The starting phase caption beneath the start segment of the selector.
+    private let startingPhaseMessageLabel = UILabel()
+    private let stackedPhaseCaptionRow = UIView()
+    private var inlineCaptionConstraints: [NSLayoutConstraint] = []
+    private var stackedCaptionConstraints: [NSLayoutConstraint] = []
+
     /// The button that offers the shortcut for the currently selected phase.
     private let phaseShortcutButton = UIButton(type: .system)
-    /// The explanatory text shown beside the phase shortcut.
-    private let phaseMessageLabel = UILabel()
+    /// The explanatory text shown with the phase shortcut.
+    private let phaseGuideMessageLabel = UILabel()
     /// The play-area stack containing the shortcut and its accompanying text.
-    private lazy var phaseGuide = UIStackView(arrangedSubviews: [self.phaseShortcutButton, self.phaseMessageLabel])
+    private lazy var phaseGuide = UIStackView(arrangedSubviews: [self.phaseShortcutButton, self.phaseGuideMessageLabel])
     /// Lets the full phase guide remain accessible when the space around the picker is short.
     private let phaseGuideScrollView = UIScrollView()
 
@@ -218,6 +246,19 @@ extension RiValT_EditTimer_ViewController {
         if timer.warningRangeUpperBound >= timer.startingTimeInSeconds { return .warnTime }
         return .setTime
     }
+
+    /// Describes the phase the timer will enter when editing its starting duration.
+    private func startingPhaseMessage(for phase: TimeType) -> String? {
+        guard self.currentTimeSetState == .setTime else { return nil }
+        switch phase {
+        case .setTime:
+            return nil
+        case .warnTime:
+            return "SLUG-TIMER-STARTS-IN-WARNING".localizedVariant
+        case .finalTime:
+            return "SLUG-TIMER-STARTS-IN-FINAL".localizedVariant
+        }
+    }
     
     /* ############################################################## */
     /**
@@ -279,7 +320,12 @@ extension RiValT_EditTimer_ViewController {
      */
     override func viewDidLoad() {
         super.viewDidLoad()
+        self.configureStartingPhaseMessage()
         self.configurePhaseGuide()
+        // Let the picker move before compressing its column headings to fit a larger caption.
+        for label in [self.hoursLabel, self.minutesLabel, self.secondsLabel] {
+            label?.setContentCompressionResistancePriority(UILayoutPriority(999), for: .vertical)
+        }
         self.updateTimeTypeSegmentedControl()
         self.timeTypeSegmentedControl?.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self, UITraitLayoutDirection.self, UITraitDisplayScale.self]) { [weak self] (_: UISegmentedControl, _) in
             self?.updateTimeTypeSegmentImages()
@@ -314,20 +360,25 @@ extension RiValT_EditTimer_ViewController {
     /// Adapts the controls around the centered picker to the available height.
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        guard let playControlsStack, let playControlsContainer = playControlsStack.superview, let setTimeContainerView else { return }
+        guard let phaseSelectionStack, let statusLabel, let playControlsStack,
+              let playControlsContainer = playControlsStack.superview, let setTimeContainerView else { return }
 
         let usableHeight = self.view.bounds.inset(by: self.view.safeAreaInsets).height
         let compact = self.traitCollection.verticalSizeClass == .compact || usableHeight < Self._minimumHeightForStackedControls
-        let axis: NSLayoutConstraint.Axis = compact ? .horizontal : .vertical
-        let scrollView = self.phaseGuideScrollView
-        guard scrollView.superview !== playControlsContainer || self.phaseSelectionStack?.axis != axis else { return }
+        let titleStack = compact ? self.phaseSelectorRow : phaseSelectionStack
+        let titleMoved = self.phaseTitleRow.superview !== titleStack
+        if titleMoved {
+            self.phaseTitleRow.removeFromSuperview()
+            titleStack.addArrangedSubview(self.phaseTitleRow)
+        }
+        self.updatePhaseCaptionLayout()
 
-        self.phaseSelectionStack?.axis = axis
-        self.phaseSelectionStack?.alignment = compact ? .center : .fill
-        self.phaseSelectionStack?.distribution = compact ? .fillEqually : .fill
-        self.statusLabel?.numberOfLines = compact ? 1 : 0
-        self.statusLabel?.adjustsFontSizeToFitWidth = compact
-        self.statusLabel?.minimumScaleFactor = 0.7
+        let scrollView = self.phaseGuideScrollView
+        guard scrollView.superview !== playControlsContainer || titleMoved else { return }
+
+        statusLabel.numberOfLines = compact ? 1 : 0
+        statusLabel.adjustsFontSizeToFitWidth = compact
+        statusLabel.minimumScaleFactor = 0.7
         setTimeContainerView.spacing = compact ? 4 : 8
 
         scrollView.removeFromSuperview()
@@ -358,6 +409,7 @@ extension RiValT_EditTimer_ViewController {
      */
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        self.updatePhaseCaptionLayout()
         self.timeTypeSegmentedControl?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: self.isDarkMode ? UIColor.black : UIColor.label], for: .selected)
         self.timeSetPicker?.reloadAllComponents()
         self.gradientLayer?.removeFromSuperlayer()
@@ -369,6 +421,98 @@ extension RiValT_EditTimer_ViewController {
 // MARK: Instance Methods
 /* ###################################################################################################################################### */
 extension RiValT_EditTimer_ViewController {
+    /// Places the caption beneath the first segment and lets longer translations use the full row.
+    private func configureStartingPhaseMessage() {
+        guard let phaseSelectionStack, let control = self.timeTypeSegmentedControl, let statusLabel else { return }
+
+        let caption = self.startingPhaseMessageLabel
+        caption.font = .preferredFont(forTextStyle: .footnote)
+        caption.adjustsFontForContentSizeCategory = true
+        caption.numberOfLines = 0
+        caption.lineBreakMode = .byWordWrapping
+        // Let the picker shift below center when the caption needs more vertical space.
+        caption.setContentCompressionResistancePriority(UILayoutPriority(999), for: .vertical)
+        caption.isAccessibilityElement = true
+        caption.accessibilityIdentifier = "timerPhaseMessage"
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        caption.isHidden = true
+
+        let stackedCaptionRow = self.stackedPhaseCaptionRow
+        stackedCaptionRow.isHidden = true
+
+        control.removeFromSuperview()
+        let selectorRow = self.phaseSelectorRow
+        selectorRow.alignment = .center
+        selectorRow.distribution = .fillEqually
+        selectorRow.spacing = phaseSelectionStack.spacing
+        selectorRow.addArrangedSubview(control)
+        phaseSelectionStack.insertArrangedSubview(selectorRow, at: 0)
+        phaseSelectionStack.insertArrangedSubview(stackedCaptionRow, at: 1)
+
+        let titleRow = self.phaseTitleRow
+        statusLabel.accessibilityIdentifier = "timerPickerTitle"
+        statusLabel.removeFromSuperview()
+        titleRow.addSubview(statusLabel)
+        phaseSelectionStack.addArrangedSubview(titleRow)
+        phaseSelectionStack.addSubview(caption)
+
+        let firstSegment = UILayoutGuide()
+        phaseSelectionStack.addLayoutGuide(firstSegment)
+        let center = caption.centerXAnchor.constraint(equalTo: firstSegment.centerXAnchor)
+        // Give the caption its full text width before centering it within the first segment.
+        center.priority = UILayoutPriority(749)
+        self.stackedCaptionConstraints = [
+            caption.topAnchor.constraint(equalTo: stackedCaptionRow.topAnchor),
+            caption.bottomAnchor.constraint(equalTo: stackedCaptionRow.bottomAnchor)
+        ]
+        self.inlineCaptionConstraints = [
+            caption.centerYAnchor.constraint(equalTo: statusLabel.centerYAnchor),
+            caption.trailingAnchor.constraint(lessThanOrEqualTo: statusLabel.leadingAnchor, constant: -Self._captionTitleSpacing)
+        ]
+        NSLayoutConstraint.activate([
+            statusLabel.centerXAnchor.constraint(equalTo: titleRow.centerXAnchor),
+            statusLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleRow.leadingAnchor),
+            statusLabel.trailingAnchor.constraint(lessThanOrEqualTo: titleRow.trailingAnchor),
+            statusLabel.topAnchor.constraint(equalTo: titleRow.topAnchor),
+            statusLabel.bottomAnchor.constraint(equalTo: titleRow.bottomAnchor),
+            firstSegment.leadingAnchor.constraint(equalTo: phaseSelectionStack.leadingAnchor),
+            firstSegment.widthAnchor.constraint(equalTo: control.widthAnchor, multiplier: 1 / CGFloat(control.numberOfSegments)),
+            firstSegment.topAnchor.constraint(equalTo: phaseSelectionStack.topAnchor),
+            firstSegment.bottomAnchor.constraint(equalTo: phaseSelectionStack.bottomAnchor),
+            caption.leadingAnchor.constraint(greaterThanOrEqualTo: phaseSelectionStack.leadingAnchor, constant: Self._captionInset),
+            caption.trailingAnchor.constraint(lessThanOrEqualTo: phaseSelectionStack.trailingAnchor, constant: -Self._captionInset),
+            center
+        ] + self.stackedCaptionConstraints)
+    }
+
+    /// Shares the centered title's row when the caption fits beside it without growing that row.
+    private func updatePhaseCaptionLayout() {
+        guard let phaseSelectionStack, let statusLabel else { return }
+
+        let caption = self.startingPhaseMessageLabel
+        let hasCaption = caption.text != nil
+        var fitsBesideTitle = false
+        if hasCaption, self.phaseTitleRow.superview === phaseSelectionStack {
+            let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+            let titleSize = statusLabel.sizeThatFits(unbounded)
+            let captionSize = caption.sizeThatFits(unbounded)
+            let leadingRoom = (phaseSelectionStack.bounds.width - ceil(titleSize.width)) / 2
+            fitsBesideTitle = ceil(captionSize.width) + Self._captionInset + Self._captionTitleSpacing <= leadingRoom
+                && captionSize.height <= titleSize.height
+        }
+
+        let captionConstraints = fitsBesideTitle ? self.inlineCaptionConstraints : self.stackedCaptionConstraints
+        if captionConstraints.first?.isActive == false {
+            NSLayoutConstraint.deactivate(fitsBesideTitle ? self.stackedCaptionConstraints : self.inlineCaptionConstraints)
+            NSLayoutConstraint.activate(captionConstraints)
+        }
+        let hideStackedRow = !hasCaption || fitsBesideTitle
+        if self.stackedPhaseCaptionRow.isHidden != hideStackedRow {
+            self.stackedPhaseCaptionRow.isHidden = hideStackedRow
+            phaseSelectionStack.setCustomSpacing(hideStackedRow ? UIStackView.spacingUseDefault : Self._captionInset, after: self.phaseSelectorRow)
+        }
+    }
+
     /// Configures the phase shortcut action and the appearance and accessibility of its text.
     private func configurePhaseGuide() {
         var configuration = UIButton.Configuration.plain()
@@ -388,12 +532,11 @@ extension RiValT_EditTimer_ViewController {
         touchHeight.priority = .defaultHigh
         touchHeight.isActive = true
 
-        self.phaseMessageLabel.font = .preferredFont(forTextStyle: .footnote)
-        self.phaseMessageLabel.adjustsFontForContentSizeCategory = true
-        self.phaseMessageLabel.textAlignment = .center
-        self.phaseMessageLabel.textColor = .label
-        self.phaseMessageLabel.numberOfLines = 0
-        self.phaseMessageLabel.accessibilityIdentifier = "timerPhaseMessage"
+        self.phaseGuideMessageLabel.font = .preferredFont(forTextStyle: .footnote)
+        self.phaseGuideMessageLabel.adjustsFontForContentSizeCategory = true
+        self.phaseGuideMessageLabel.textAlignment = .center
+        self.phaseGuideMessageLabel.textColor = .label
+        self.phaseGuideMessageLabel.numberOfLines = 0
 
         self.phaseGuide.axis = .vertical
         self.phaseGuide.spacing = 2
@@ -416,8 +559,8 @@ extension RiValT_EditTimer_ViewController {
         ])
     }
 
-    /// Updates the shortcut and explanation for the selected time field and configured phase thresholds.
-    private func updatePhaseGuide() {
+    /// Updates the action and accompanying explanation for the selected time field.
+    private func updatePhaseGuide(for phase: TimeType) {
         let shortcut: String?
         let message: String?
         let enabled: Bool
@@ -430,15 +573,13 @@ extension RiValT_EditTimer_ViewController {
         case .setTime:
             enabled = 0 < warning || 0 < final
             shortcut = enabled ? "SLUG-CLEAR-WARNING-AND-FINAL-TIMES".localizedVariant : nil
-            switch self.pickerColorState {
-            case .setTime:
-                message = nil
-            case .warnTime:
-                message = 0 < (self.timer?.finalRangeUpperBound ?? 0)
-                    ? "SLUG-TIMER-STARTS-IN-WARNING".localizedVariant
-                    : "SLUG-TIMER-ENTIRELY-IN-WARNING".localizedVariant
+            switch phase {
+            case .warnTime where (self.timer?.finalRangeUpperBound ?? 0) == 0:
+                message = "SLUG-TIMER-ENTIRELY-IN-WARNING".localizedVariant
             case .finalTime:
                 message = "SLUG-TIMER-ENTIRELY-IN-FINAL".localizedVariant
+            default:
+                message = nil
             }
         case .warnTime:
             shortcut = 1 < start ? "SLUG-START-IN-WARNING".localizedVariant : nil
@@ -450,16 +591,16 @@ extension RiValT_EditTimer_ViewController {
             enabled = 0 < warning || final != start - 1
         }
 
-        if self.phaseShortcutButton.configuration?.title != shortcut || self.phaseMessageLabel.text != message {
+        if self.phaseShortcutButton.configuration?.title != shortcut || self.phaseGuideMessageLabel.text != message {
             self.phaseGuideScrollView.setContentOffset(.zero, animated: false)
         }
         self.phaseShortcutButton.configuration?.title = shortcut
         self.phaseShortcutButton.isHidden = shortcut == nil
         self.phaseShortcutButton.isEnabled = enabled
         self.phaseShortcutButton.accessibilityHint = timeType == .finalTime ? message : nil
-        self.phaseMessageLabel.text = message
-        self.phaseMessageLabel.isAccessibilityElement = timeType == .setTime
-        self.phaseMessageLabel.isHidden = message == nil
+        self.phaseGuideMessageLabel.text = message
+        self.phaseGuideMessageLabel.isAccessibilityElement = timeType == .setTime
+        self.phaseGuideMessageLabel.isHidden = message == nil
         self.phaseGuideScrollView.isHidden = shortcut == nil && message == nil
     }
 
@@ -587,7 +728,8 @@ extension RiValT_EditTimer_ViewController {
      This customizes the time set type segmented control.
      */
     func updateTimeTypeSegmentedControl() {
-        guard let color = UIColor(named: self.pickerColorState.colorName) else { return }
+        let pickerColorState = self.pickerColorState
+        guard let color = UIColor(named: pickerColorState.colorName) else { return }
 
         self.timeTypeSegmentedControl?.setEnabled(true, forSegmentAt: TimeType.setTime.rawValue)
         let start = self.timer?.startingTimeInSeconds ?? 0
@@ -610,7 +752,12 @@ extension RiValT_EditTimer_ViewController {
         self.hoursLabel?.textColor = color
         self.minutesLabel?.textColor = color
         self.secondsLabel?.textColor = color
-        self.updatePhaseGuide()
+        let startingPhaseMessage = self.startingPhaseMessage(for: pickerColorState)
+        self.startingPhaseMessageLabel.text = startingPhaseMessage
+        self.startingPhaseMessageLabel.textColor = pickerColorState.captionColor
+        self.startingPhaseMessageLabel.isHidden = startingPhaseMessage == nil
+        self.view.setNeedsLayout()
+        self.updatePhaseGuide(for: pickerColorState)
         self.updateTimeTypeSegmentImages()
     }
     

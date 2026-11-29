@@ -271,6 +271,8 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     /* ############################################################## */
     /// The selected group's summary, overlaid on the scrolling timer matrix.
     @IBOutlet private weak var groupSummaryLabel: UILabel?
+    /// Reserves the header area for the list insets and scroll-edge backdrop.
+    @IBOutlet private weak var groupSummaryContainer: UIView?
 
     /// Backdrops for the scrolling rows beneath the summary and toolbar.
     private let _headerBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
@@ -523,7 +525,7 @@ extension RiValT_GroupEditor_ViewController {
         guard self._groupDrag == nil, self._timerDragSession == nil, self.collectionView?.hasActiveDrop != true else { return }
         if let collectionView = self.collectionView {
             var insets = collectionView.contentInset
-            insets.top = self.groupSummaryLabel?.bounds.height ?? 0
+            insets.top = self.groupSummaryContainer?.bounds.height ?? 0
             insets.bottom = self.toolbar?.bounds.height ?? 0
             if collectionView.contentInset != insets {
                 // The first and last rows clear the overlays at their respective scroll limits.
@@ -547,8 +549,8 @@ extension RiValT_GroupEditor_ViewController {
             self._lastScrollPos = collectionView.contentOffset
         }
         self.updateToolbar()
-        if let groupSummaryLabel = self.groupSummaryLabel {
-            self.layoutScrollEdgeBlur(self._headerBlur, tint: self._headerBlurTint, behind: groupSummaryLabel, atTop: true)
+        if let groupSummaryContainer = self.groupSummaryContainer {
+            self.layoutScrollEdgeBlur(self._headerBlur, tint: self._headerBlurTint, behind: groupSummaryContainer, atTop: true)
         }
         if let toolbar = self.toolbar {
             self.layoutScrollEdgeBlur(self._toolbarBlur, tint: self._toolbarBlurTint, behind: toolbar, atTop: false)

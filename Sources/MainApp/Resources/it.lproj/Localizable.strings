@@ -147,6 +147,7 @@ PRESSIONE PROLUNGATA: Mostra un cursore per regolare il tempo rimanente.";
 "SLUG-START-IN-FINAL"                          =   "Avvia in fase finale";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Disattiva la fase di avviso.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Inizia in fase di avviso.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Inizia in fase finale.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Resta in fase di avviso";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Resta in fase finale";
 "SLUG-HOURS"                                    =   "Ore";

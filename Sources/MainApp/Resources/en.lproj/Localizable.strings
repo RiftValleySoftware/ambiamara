@@ -147,6 +147,7 @@ LONG-PRESS: Brings up a slider, allowing you to set the time to any point.";
 "SLUG-START-IN-FINAL"                          =   "Start in Final";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Turns off Warning.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Starts in Warning.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Starts in Final.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Runs entirely in Warning";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Runs entirely in Final";
 "SLUG-HOURS"                                    =   "Hours";

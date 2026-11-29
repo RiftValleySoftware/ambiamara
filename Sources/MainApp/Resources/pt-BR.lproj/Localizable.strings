@@ -147,6 +147,7 @@ MANTER PRESSIONADO: Mostra um controle deslizante para ajustar o tempo restante.
 "SLUG-START-IN-FINAL"                          =   "Começar na fase final";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Desativa a fase de aviso.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Começa na fase de aviso.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Começa na fase final.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Fica na fase de aviso até o fim";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Fica na fase final até o fim";
 "SLUG-HOURS"                                    =   "Horas";

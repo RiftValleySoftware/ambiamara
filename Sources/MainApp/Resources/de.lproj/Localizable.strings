@@ -147,6 +147,7 @@ GEDRÜCKT HALTEN: Zeigt einen Schieberegler an, mit dem du die verbleibende Zeit
 "SLUG-START-IN-FINAL"                          =   "In der Endphase starten";
 "SLUG-START-IN-FINAL-TURNS-OFF-WARNING"        =   "Schaltet die Warnphase aus.";
 "SLUG-TIMER-STARTS-IN-WARNING"                 =   "Startet in der Warnphase.";
+"SLUG-TIMER-STARTS-IN-FINAL"                   =   "Startet in der Endphase.";
 "SLUG-TIMER-ENTIRELY-IN-WARNING"               =   "Läuft ganz in der Warnphase";
 "SLUG-TIMER-ENTIRELY-IN-FINAL"                 =   "Läuft ganz in der Endphase";
 "SLUG-HOURS"                                    =   "Stunden";
