@@ -280,7 +280,10 @@ extension RiValT_EditTimer_ViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         self.configurePhaseGuide()
-        self.setUpTimeTypeSegmentedControl()
+        self.updateTimeTypeSegmentedControl()
+        self.timeTypeSegmentedControl?.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self, UITraitLayoutDirection.self, UITraitDisplayScale.self]) { [weak self] (_: UISegmentedControl, _) in
+            self?.updateTimeTypeSegmentImages()
+        }
         self.view?.backgroundColor = .clear
     }
     
@@ -293,7 +296,7 @@ extension RiValT_EditTimer_ViewController {
     override func viewWillAppear(_ inIsAnimated: Bool) {
         super.viewWillAppear(inIsAnimated)
         self.timeTypeSegmentedControl?.selectedSegmentIndex = 0
-        self.setUpTimeTypeSegmentedControl()
+        self.updateTimeTypeSegmentedControl()
         self.setTime()
     }
     
@@ -496,34 +499,73 @@ extension RiValT_EditTimer_ViewController {
         label.isHidden = label.bounds.height + pixel < fittingSize.height
     }
 
-    /* ############################################################## */
-    /**
-     This customizes the time set type segmented control.
-     */
-    func setUpTimeTypeSegmentedControl() {
-        guard let startColor = UIColor(named: TimeType.setTime.colorName),
-              let warnColor = UIColor(named: TimeType.warnTime.colorName),
-              let finalColor = UIColor(named: TimeType.finalTime.colorName),
-              let startImage = UIImage(systemName: "\(0 < (self.timer?.startingTimeInSeconds ?? 0) ? "gauge.with.needle.fill" : "timer")")?.withTintColor(startColor),
-              let warnImage = UIImage(systemName: "clock.badge.exclamationmark\(0 < (self.timer?.warningTimeInSeconds ?? 0) ? ".fill" : "")")?.withTintColor(warnColor),
-              let finalImage = UIImage(systemName: "exclamationmark.circle\(0 < (self.timer?.finalTimeInSeconds ?? 0) ? ".fill" : "")")?.withTintColor(finalColor)
-        else { return }
+    private struct PhaseSegment {
+        let type: TimeType
+        let seconds: Int
+        let symbolName: String
+        let label: String
+        let hint: String
+    }
 
-        startImage.isAccessibilityElement = true
-        startImage.accessibilityLabel = "SLUG-ACC-START-SEGMENT-LABEL".localizedVariant
-        startImage.accessibilityHint = "SLUG-ACC-START-SEGMENT-HINT".localizedVariant
-        warnImage.isAccessibilityElement = true
-        warnImage.accessibilityLabel = "SLUG-ACC-WARN-SEGMENT-LABEL".localizedVariant
-        warnImage.accessibilityHint = "SLUG-ACC-WARN-SEGMENT-HINT".localizedVariant
-        finalImage.isAccessibilityElement = true
-        finalImage.accessibilityLabel = "SLUG-ACC-FINAL-SEGMENT-LABEL".localizedVariant
-        finalImage.accessibilityHint = "SLUG-ACC-FINAL-SEGMENT-HINT".localizedVariant
-        
-        self.timeTypeSegmentedControl?.setImage(startImage, forSegmentAt: TimeType.setTime.rawValue)
-        self.timeTypeSegmentedControl?.setImage(warnImage, forSegmentAt: TimeType.warnTime.rawValue)
-        self.timeTypeSegmentedControl?.setImage(finalImage, forSegmentAt: TimeType.finalTime.rawValue)
-        self.updateTimeTypeSegmentedControl()
-        self.timeTypeSegmentedControl?.applySegmentAccessibility()
+    /// Shows the configured durations beside the filled symbols of the other phases.
+    private func updateTimeTypeSegmentImages() {
+        guard let control = self.timeTypeSegmentedControl else { return }
+        let start = self.timer?.startingTimeInSeconds ?? 0
+        let warning = self.timer?.warningTimeInSeconds ?? 0
+        let final = self.timer?.finalTimeInSeconds ?? 0
+        let phases = [
+            PhaseSegment(type: .setTime, seconds: start, symbolName: 0 < start ? "gauge.with.needle.fill" : "timer",
+                         label: "SLUG-ACC-START-SEGMENT-LABEL".localizedVariant, hint: "SLUG-ACC-START-SEGMENT-HINT".localizedVariant),
+            PhaseSegment(type: .warnTime, seconds: warning, symbolName: 0 < warning ? "clock.badge.exclamationmark.fill" : "clock.badge.exclamationmark",
+                         label: "SLUG-ACC-WARN-SEGMENT-LABEL".localizedVariant, hint: "SLUG-ACC-WARN-SEGMENT-HINT".localizedVariant),
+            PhaseSegment(type: .finalTime, seconds: final, symbolName: 0 < final ? "exclamationmark.circle.fill" : "exclamationmark.circle",
+                         label: "SLUG-ACC-FINAL-SEGMENT-LABEL".localizedVariant, hint: "SLUG-ACC-FINAL-SEGMENT-HINT".localizedVariant)
+        ]
+        let traits = control.traitCollection
+        let isRightToLeft = control.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        for phase in phases {
+            guard let color = UIColor(named: phase.type.colorName, in: nil, compatibleWith: traits),
+                  let symbol = UIImage(systemName: phase.symbolName) else { continue }
+
+            let index = phase.type.rawValue
+            let image: UIImage
+            if 0 < phase.seconds, index != control.selectedSegmentIndex {
+                let duration = TimerEngine.timerDisplay(for: phase.seconds)
+                let coloredSymbol = symbol.withTintColor(color.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
+                image = self.timeTypeSegmentImage(symbol: coloredSymbol, duration: duration, traits: traits, isRightToLeft: isRightToLeft)
+            } else {
+                image = symbol.withTintColor(color)
+            }
+            image.isAccessibilityElement = true
+            image.accessibilityLabel = phase.label
+            image.accessibilityHint = phase.hint
+            image.accessibilityValue = Duration.seconds(max(0, phase.seconds)).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+            control.setImage(image, forSegmentAt: index)
+        }
+        control.applySegmentAccessibility()
+    }
+
+    /// UIKit segments take a single image, so draw the symbol and duration side by side.
+    private func timeTypeSegmentImage(symbol: UIImage, duration: String, traits: UITraitCollection, isRightToLeft: Bool) -> UIImage {
+        let text = NSAttributedString(string: duration, attributes: [
+            .font: UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
+            .foregroundColor: UIColor.label.resolvedColor(with: traits)
+        ])
+        let textSize = text.size()
+        let textWidth = ceil(textSize.width)
+        let symbolSize = symbol.size
+        let spacing: CGFloat = 4
+        let size = CGSize(width: ceil(symbolSize.width + spacing + textWidth), height: ceil(max(symbolSize.height, textSize.height)))
+        let symbolOrigin = CGPoint(x: isRightToLeft ? textWidth + spacing : 0, y: (size.height - symbolSize.height) / 2)
+        let textOrigin = CGPoint(x: isRightToLeft ? 0 : symbolSize.width + spacing, y: (size.height - textSize.height) / 2)
+        let format = UIGraphicsImageRendererFormat.default()
+        if 0 < traits.displayScale {
+            format.scale = traits.displayScale
+        }
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            symbol.draw(at: symbolOrigin)
+            text.draw(at: textOrigin)
+        }.withRenderingMode(.alwaysOriginal)
     }
     
     /* ############################################################## */
@@ -546,7 +588,7 @@ extension RiValT_EditTimer_ViewController {
      */
     func updateTimeTypeSegmentedControl() {
         guard let color = UIColor(named: self.pickerColorState.colorName) else { return }
-        
+
         self.timeTypeSegmentedControl?.setEnabled(true, forSegmentAt: TimeType.setTime.rawValue)
         let start = self.timer?.startingTimeInSeconds ?? 0
         let warning = self.timer?.warningTimeInSeconds ?? 0
@@ -569,6 +611,7 @@ extension RiValT_EditTimer_ViewController {
         self.minutesLabel?.textColor = color
         self.secondsLabel?.textColor = color
         self.updatePhaseGuide()
+        self.updateTimeTypeSegmentImages()
     }
     
     /* ############################################################## */
@@ -604,7 +647,7 @@ extension RiValT_EditTimer_ViewController {
         self.setTime(animated)
         self.impactHaptic()
         self.updateSettings()
-        self.setUpTimeTypeSegmentedControl()
+        self.updateTimeTypeSegmentedControl()
     }
 }
 

@@ -20,6 +20,9 @@ extension UISegmentedControl {
                   let image = imageForSegment(at: index) else { continue }
             element.accessibilityLabel = image.accessibilityLabel
             element.accessibilityHint = image.accessibilityHint
+            if let value = image.accessibilityValue {
+                element.accessibilityValue = value
+            }
         }
     }
 }
