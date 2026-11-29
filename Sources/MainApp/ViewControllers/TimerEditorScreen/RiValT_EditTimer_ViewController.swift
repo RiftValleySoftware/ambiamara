@@ -605,6 +605,8 @@ extension RiValT_EditTimer_ViewController {
                 let duration = TimerEngine.timerDisplay(for: phase.seconds)
                 let coloredSymbol = symbol.withTintColor(color.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
                 image = self.timeTypeSegmentImage(symbol: coloredSymbol, duration: duration, traits: traits, isRightToLeft: isRightToLeft)
+            } else if index != control.selectedSegmentIndex {
+                image = symbol.withTintColor(color.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
             } else {
                 image = symbol.withTintColor(color)
             }
