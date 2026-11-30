@@ -1049,8 +1049,9 @@ extension RiValT_GroupEditor_ViewController {
      - parameter: ignored (and can be omitted).
      */
     @IBAction func toolbarPlayButtonHit(_: UIBarButtonItem! = nil) {
+        guard let timer = self.timerModel.selectedTimer, timer.startingTimeInSeconds > 0 else { return }
         self.impactHaptic()
-        self.performSegue(withIdentifier: RiValT_RunningTimer_ContainerViewController.segueID, sender: self.timerModel.selectedTimer)
+        self.performSegue(withIdentifier: RiValT_RunningTimer_ContainerViewController.segueID, sender: timer)
     }
     
     /* ############################################################## */
@@ -1149,7 +1150,7 @@ extension RiValT_GroupEditor_ViewController {
     
     /* ############################################################## */
     /**
-     Selects an unselected row, or starts the first timer in an already selected row.
+     Selects the tapped timer or group. In the already selected group, also invokes Play.
      
      - parameter inTapGesture: The tap that caused the call.
      */
@@ -1157,14 +1158,19 @@ extension RiValT_GroupEditor_ViewController {
         guard self._groupDrag == nil, let collectionView = self.collectionView else { return }
         let location = inTapGesture.location(in: collectionView)
         guard let section = (0..<self.timerModel.count).first(where: { groupFrame(at: $0)?.contains(location) == true }) else { return }
+        let tappedItem = collectionView.indexPathForItem(at: location)
 
         guard self.timerModel[section].isSelected else {
-            self.selectTimer(at: IndexPath(item: 0, section: section), in: collectionView, allowsEditing: false)
+            self.selectTimer(at: tappedItem ?? IndexPath(item: 0, section: section), in: collectionView, allowsEditing: false)
             self.watchDelegate?.publishSnapshot()
             return
         }
 
-        startGroupFromFirstTimer(self.timerModel[section])
+        if let indexPath = tappedItem,
+           let timer = self.timerModel.getTimer(at: indexPath), !timer.isSelected {
+            self.selectTimer(at: indexPath, in: collectionView, allowsEditing: false)
+        }
+        self.toolbarPlayButtonHit()
     }
 
     /// Selects the first preset and starts the group if that preset has a nonzero duration.
@@ -1186,7 +1192,7 @@ extension RiValT_GroupEditor_ViewController {
         return true
     }
 
-    /// Offer the row's double-tap and group drag commands on the selected timer.
+    /// Offers group start and reorder commands on the selected timer.
     private func groupAccessibilityActions(for timer: Timer) -> [UIAccessibilityCustomAction] {
         guard timer.isSelected, let group = timer.group, let index = group.index else { return [] }
         var actions: [UIAccessibilityCustomAction] = []
