@@ -113,6 +113,31 @@ class TimerModelTests: XCTestCase {
         XCTAssertEqual(timers.map(\.startingTimeInSeconds), [600, 120, 30])
     }
 
+    func testRemoveSelectedGroup() {
+        let model = TimerModel()
+        for section in 0..<3 {
+            model.createNewTimerAtEndOf(group: section)
+            model.createNewTimerAtEndOf(group: section)
+        }
+        let groups = Array(model)
+        weak let removedTimer = groups[1][1]
+        groups[1][1].isSelected = true
+
+        XCTAssertFalse(model.removeSelectedGroup(groups[0]))
+        XCTAssertTrue(model.removeSelectedGroup(groups[1]))
+        XCTAssertNil(removedTimer)
+        XCTAssertEqual(model.map(\.id), [groups[0].id, groups[2].id])
+        XCTAssertEqual(model.allTimers.filter(\.isSelected).map(\.id), [groups[0][0].id])
+        XCTAssertEqual(model.allTimers.count, 4)
+        XCTAssertFalse(model.removeSelectedGroup(groups[1]))
+
+        XCTAssertTrue(model.removeSelectedGroup(groups[0]))
+        XCTAssertIdentical(model.selectedTimer, groups[2].first)
+        XCTAssertFalse(model.removeSelectedGroup(groups[2]))
+        XCTAssertEqual(model.count, 1)
+        XCTAssertEqual(model.allTimers.count, 2)
+    }
+
     func testMoveWholeGroup() {
         let model = TimerModel()
         for section in 0..<4 {

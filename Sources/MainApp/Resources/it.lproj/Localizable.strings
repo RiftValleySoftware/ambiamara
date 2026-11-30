@@ -90,6 +90,9 @@
 "SLUG-DELETE-BUTTON-TEXT"                       =   "Elimina timer";
 "SLUG-DELETE-CONFIRM-HEADER"                    =   "Eliminare il timer selezionato?";
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Se scegli «Elimina timer», il timer selezionato verrà rimosso definitivamente dall’app.";
+"SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Eliminare il gruppo %d?";
+"SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "Il gruppo e tutti i suoi timer verranno eliminati definitivamente. Questa azione è irreversibile.";
+"SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Elimina l’intero gruppo";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Timer";
 "SLUG-NEW-TIMER"                                =   "Nuovo timer";

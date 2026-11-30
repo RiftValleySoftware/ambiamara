@@ -294,6 +294,21 @@ extension TimerModel {
         }
         return timerContainer
     }
+
+    /// Removes the confirmed group and selects the first timer in the preceding group, or in the next group when deleting the first.
+    func removeSelectedGroup(_ group: TimerGroup) -> Bool {
+        guard count > 1, group.isSelected, let index = _groups.firstIndex(where: { $0 === group }),
+              let nextTimer = _groups[index == 0 ? 1 : index - 1].first else { return false }
+
+        nextTimer.isSelected = true
+        _groups.remove(at: index)
+        for timer in group {
+            timer.discardFromGroup()
+        }
+        group._timers.removeAll()
+        group.model = nil
+        return true
+    }
     
     /* ############################################################## */
     /**
@@ -1253,6 +1268,17 @@ extension Timer {
 // MARK: Instance Methods
 /* ###################################################################################################################################### */
 extension Timer {
+    /// Stops a discarded preset and releases the engine's callbacks and reference back to the timer.
+    fileprivate func discardFromGroup() {
+        self.tickHandler = nil
+        self.transitionHandler = nil
+        self._engine.tickHandler = nil
+        self._engine.transitionHandler = nil
+        self._engine.refCon = nil
+        self.stop()
+        self.group = nil
+    }
+
     /* ################################################################## */
     /**
      This simply sets the last paused time, to 0.

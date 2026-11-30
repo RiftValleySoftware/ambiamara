@@ -90,6 +90,9 @@
 "SLUG-DELETE-BUTTON-TEXT"                       =   "Eliminar temporizador";
 "SLUG-DELETE-CONFIRM-HEADER"                    =   "¿Eliminar el temporizador seleccionado?";
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Si seleccionas «Eliminar temporizador», el temporizador seleccionado se eliminará permanentemente de la app.";
+"SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "¿Eliminar el grupo %d?";
+"SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "Se eliminarán permanentemente el grupo entero y todos sus temporizadores. Esta acción no se puede deshacer.";
+"SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Eliminar todo el grupo";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Temporizadores";
 "SLUG-NEW-TIMER"                                =   "Nuevo temporizador";

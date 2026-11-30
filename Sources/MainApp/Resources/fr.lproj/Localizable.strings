@@ -90,6 +90,9 @@
 "SLUG-DELETE-BUTTON-TEXT"                       =   "Supprimer le minuteur";
 "SLUG-DELETE-CONFIRM-HEADER"                    =   "Supprimer le minuteur sélectionné ?";
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Si vous choisissez « Supprimer le minuteur », le minuteur sélectionné sera définitivement supprimé de l’app.";
+"SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Supprimer le groupe %d ?";
+"SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "Le groupe entier et tous ses minuteurs seront définitivement supprimés. Cette action est irréversible.";
+"SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Supprimer tout le groupe";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Minuteurs";
 "SLUG-NEW-TIMER"                                =   "Nouveau minuteur";

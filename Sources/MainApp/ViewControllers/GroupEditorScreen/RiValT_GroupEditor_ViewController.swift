@@ -102,6 +102,8 @@ import RVS_UIKit_Toolbox
  ### Delete Button (Trash Can Icon)
  
  Selecting this, will bring up a confirmation alert, asking if you really want to delete the timer. If you confirm, the timer is deleted, and the next one is selected.
+
+ When there is more than one group, pressing and holding the trash can asks for confirmation to delete the entire selected group.
  
  ### Play Button (Triangle)
  
@@ -299,6 +301,11 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
      */
     @IBOutlet weak var toolbarDeleteButton: UIBarButtonItem?
 
+    private lazy var _trashLongPress = UILongPressGestureRecognizer(target: self, action: #selector(trashLongPressed))
+    private lazy var _deleteGroupAction = UIAccessibilityCustomAction(name: "SLUG-DELETE-GROUP-BUTTON-TEXT".localizedVariant) { [weak self] _ in
+        self?.confirmGroupDeletion() ?? false
+    }
+
     /* ############################################################## */
     /**
      The "Play" (start) button in the toolbar.
@@ -430,6 +437,8 @@ extension RiValT_GroupEditor_ViewController {
         groupPress.delegate = self
         self.collectionView?.addGestureRecognizer(groupPress)
         doubleTapper.require(toFail: groupPress)
+        self._trashLongPress.delegate = self
+        self.toolbar?.addGestureRecognizer(self._trashLongPress)
         self.settingsBarButtonItem?.accessibilityLabel = "SLUG-ACC-SETTINGS-BUTTON-LABEL".localizedVariant
         self.settingsBarButtonItem?.accessibilityHint = "SLUG-ACC-SETTINGS-BUTTON-HINT".localizedVariant
         self.toolbarDeleteButton?.accessibilityIdentifier = "targetItem"
@@ -946,6 +955,7 @@ extension RiValT_GroupEditor_ViewController {
      */
     func updateToolbar() {
         self.toolbarDeleteButton?.isEnabled = 1 < self.timerModel.allTimers.count
+        self.toolbarDeleteButton?.accessibilityCustomActions = self.timerModel.count > 1 ? [self._deleteGroupAction] : nil
         self.toolbarPlayButton?.isEnabled = false
         self.toolbarEditButton?.isEnabled = !RiValT_Settings().oneTapEditing
         guard let timer = self.timerModel.selectedTimer else { return }
@@ -1040,6 +1050,34 @@ extension RiValT_GroupEditor_ViewController {
         alertController.localizeStuff()
         
         present(alertController, animated: true, completion: nil)
+    }
+
+    @objc private func trashLongPressed(_ press: UILongPressGestureRecognizer) {
+        if press.state == .began {
+            self.confirmGroupDeletion()
+        }
+    }
+
+    /// Confirms the group by number and deletes that same group if it is still selected.
+    @discardableResult
+    private func confirmGroupDeletion() -> Bool {
+        guard self.presentedViewController == nil, self.timerModel.count > 1,
+              let group = self.timerModel.selectedGroup, let index = group.index else { return false }
+
+        let title = String.localizedStringWithFormat("SLUG-DELETE-GROUP-CONFIRM-HEADER".localizedVariant, index + 1)
+        let alert = UIAlertController(title: title, message: "SLUG-DELETE-GROUP-CONFIRM-MESSAGE".localizedVariant, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "SLUG-CANCEL-BUTTON-TEXT".localizedVariant, style: .cancel))
+        alert.addAction(UIAlertAction(title: "SLUG-DELETE-GROUP-BUTTON-TEXT".localizedVariant, style: .destructive) { [weak self] _ in
+            guard let self, self.timerModel.removeSelectedGroup(group) else { return }
+            self.updateSettings()
+            self.updateSnapshot(reloadingData: true)
+            if let indexPath = self.timerModel.selectedTimer?.indexPath {
+                self.collectionView?.scrollToItem(at: indexPath, at: [], animated: false)
+            }
+        })
+        self.impactHaptic(1.0)
+        self.present(alert, animated: true)
+        return true
     }
     
     /* ############################################################## */
@@ -1262,9 +1300,14 @@ extension RiValT_GroupEditor_ViewController: UIGestureRecognizerDelegate {
         return (0..<model.count).first { self.groupFrame(at: $0)?.contains(point) == true }
     }
 
-    /// Allows the group drag recognizer to receive touches on a group background.
+    /// Limits each long press to its toolbar item or group background.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        self.groupSectionForDrag(at: touch.location(in: self.collectionView)) != nil
+        if gestureRecognizer === self._trashLongPress {
+            guard let toolbar, let item = self.toolbarDeleteButton, item.isEnabled else { return false }
+            // Consume holds even in the last group so releasing cannot trigger a single-timer deletion prompt.
+            return item.frame(in: toolbar)?.contains(touch.location(in: toolbar)) == true
+        }
+        return self.groupSectionForDrag(at: touch.location(in: self.collectionView)) != nil
     }
 
     /// Starts, updates, commits, or cancels a whole-group drag as the long press changes state.
