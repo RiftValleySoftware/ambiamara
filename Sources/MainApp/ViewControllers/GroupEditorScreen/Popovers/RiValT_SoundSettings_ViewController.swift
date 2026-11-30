@@ -226,6 +226,7 @@ extension RiValT_SoundSettings_ViewController {
         }
         super.viewDidLoad()
         self.setSegmentedSwitchUp()
+        configureModeIcons(in: alarmModeSegmentedSwitch)
         self.setTransitionPickerUp()
         self.soundPlayButton?.setImage(UIImage(systemName: "speaker.slash"), for: .disabled)
         self.transitionSoundPlayButton?.setImage(UIImage(systemName: "speaker.slash"), for: .disabled)

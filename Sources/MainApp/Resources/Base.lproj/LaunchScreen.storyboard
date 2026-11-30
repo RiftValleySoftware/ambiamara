@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23727" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="jPE-5l-rXY">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="jPE-5l-rXY">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23721"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25406"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
@@ -12,10 +12,13 @@
         <scene sceneID="QFF-mn-eup">
             <objects>
                 <viewController id="jPE-5l-rXY" sceneMemberID="viewController">
-                    <view key="view" contentMode="scaleToFill" id="fOY-HJ-Z2Q">
+                    <view key="view" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" id="fOY-HJ-Z2Q">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" image="Launchscreen Background" translatesAutoresizingMaskIntoConstraints="NO" id="OER-Y3-zwD">
+                                <rect key="frame" x="-4" y="0.0" width="401" height="852"/>
+                            </imageView>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="CenterImage" translatesAutoresizingMaskIntoConstraints="NO" id="Q4S-Cm-Xpv">
                                 <rect key="frame" x="78.666666666666671" y="308" width="235.66666666666663" height="236"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -28,7 +31,11 @@
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <color key="tintColor" systemColor="labelColor"/>
                         <constraints>
+                            <constraint firstItem="OER-Y3-zwD" firstAttribute="leading" secondItem="fOY-HJ-Z2Q" secondAttribute="leadingMargin" constant="-20" id="Dnj-QA-iku"/>
+                            <constraint firstAttribute="trailingMargin" secondItem="OER-Y3-zwD" secondAttribute="trailing" constant="-20" id="ItC-75-jaJ"/>
+                            <constraint firstAttribute="bottomMargin" secondItem="OER-Y3-zwD" secondAttribute="bottom" id="ORw-EA-zxo"/>
                             <constraint firstItem="Q4S-Cm-Xpv" firstAttribute="centerX" secondItem="fOY-HJ-Z2Q" secondAttribute="centerX" id="PZd-Op-ad1"/>
+                            <constraint firstItem="OER-Y3-zwD" firstAttribute="top" secondItem="fOY-HJ-Z2Q" secondAttribute="topMargin" id="UhP-5y-UIe"/>
                             <constraint firstItem="Q4S-Cm-Xpv" firstAttribute="width" relation="lessThanOrEqual" secondItem="fOY-HJ-Z2Q" secondAttribute="width" multiplier="0.6" id="dM3-rh-ElU"/>
                             <constraint firstItem="Q4S-Cm-Xpv" firstAttribute="centerY" secondItem="fOY-HJ-Z2Q" secondAttribute="centerY" id="t2Z-2D-oqP"/>
                             <constraint firstItem="Q4S-Cm-Xpv" firstAttribute="height" relation="lessThanOrEqual" secondItem="fOY-HJ-Z2Q" secondAttribute="height" multiplier="0.6" id="y0P-WD-Plc"/>
@@ -37,11 +44,12 @@
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Lg5-wq-eu2" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
-            <point key="canvasLocation" x="52.173913043478265" y="375"/>
+            <point key="canvasLocation" x="51.145038167938928" y="374.64788732394368"/>
         </scene>
     </scenes>
     <resources>
-        <image name="CenterImage" width="883" height="877"/>
+        <image name="CenterImage" width="320" height="318"/>
+        <image name="Launchscreen Background" width="10" height="1024"/>
         <systemColor name="labelColor">
             <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

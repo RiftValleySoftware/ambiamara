@@ -23,6 +23,21 @@ import UIKit
 class RiValT_GroupEditor_Popover: RiValT_Base_ViewController {
     override var usesBackgroundGradient: Bool { false }
 
+    /// Unselected icons use the app accent. The selected icon is black in dark mode and white in light mode.
+    func configureModeIcons(in control: UISegmentedControl?) {
+        guard let control else { return }
+        func updateColors(_ control: UISegmentedControl) {
+            let traits = control.traitCollection
+            let selectedColor: UIColor = traits.userInterfaceStyle == .dark ? .black : .white
+            control.setTitleTextAttributes([.foregroundColor: UIColor.accent.resolvedColor(with: traits)], for: .normal)
+            control.setTitleTextAttributes([.foregroundColor: selectedColor], for: .selected)
+        }
+        updateColors(control)
+        control.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (control: UISegmentedControl, _) in
+            updateColors(control)
+        }
+    }
+
     /// The noninteractive overlay that dims the editor behind the popover.
     private let dimmingView: UIView = {
         let view = UIView()

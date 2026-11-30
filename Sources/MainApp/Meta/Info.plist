@@ -13,8 +13,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>RVT uses Bluetooth so a nearby Apple Watch can display and control the timer on this iPad.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Digital.ttf</string>
@@ -43,18 +41,20 @@
 		<string>remote-notification</string>
 		<string>fetch</string>
 	</array>
+	<key>UIDesignRequiresCompatibility</key>
+	<false/>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.riftvalleysoftware.rivalt.timer-backup</string>
-			<key>UTTypeDescription</key>
-			<string>RVT Timer Backup</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>
 				<string>public.content</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>RVT Timer Backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.riftvalleysoftware.rivalt.timer-backup</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -65,7 +65,5 @@
 			</dict>
 		</dict>
 	</array>
-	<key>UIDesignRequiresCompatibility</key>
-	<false/>
 </dict>
 </plist>

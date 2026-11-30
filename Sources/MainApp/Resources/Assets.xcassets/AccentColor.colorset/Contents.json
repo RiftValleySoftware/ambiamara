@@ -24,8 +24,8 @@
         "components" : {
           "alpha" : "1.000",
           "blue" : "0xFF",
-          "green" : "0x7F",
-          "red" : "0x50"
+          "green" : "0xD0",
+          "red" : "0x63"
         }
       },
       "idiom" : "universal"

@@ -85,6 +85,7 @@ extension RiValT_DisplaySettings_ViewController {
         }
         
         setUpSelectionControl()
+        configureModeIcons(in: displaySelectionSegmentedControl)
         selectDisplayType()
     }
 }

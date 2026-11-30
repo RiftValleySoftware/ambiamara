@@ -74,30 +74,6 @@ extension UIViewController {
 class RiValT_Base_ViewController: UIViewController {
     /* ################################################################## */
     /**
-     The lightest light, when light.
-     */
-    private static let _lightModeMax = CGFloat(0.95)
-
-    /* ################################################################## */
-    /**
-     The darkest dark, when light.
-     */
-    private static let _lightModeMin = CGFloat(0.58)
-
-    /* ################################################################## */
-    /**
-     The lightest light, when dark.
-     */
-    private static let _darkModeMax = CGFloat(0.25)
-
-    /* ################################################################## */
-    /**
-     The darkest dark, when dark.
-     */
-    private static let _darkModeMin = CGFloat(0.1)
-
-    /* ################################################################## */
-    /**
      This will provide haptic/audio feedback for subtle events.
      */
     private let _selectionFeedbackGenerator = UISelectionFeedbackGenerator()
@@ -157,6 +133,10 @@ extension RiValT_Base_ViewController {
      */
     override func viewDidLoad() {
         super.viewDidLoad()
+        self.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (controller: RiValT_Base_ViewController, _) in
+            controller.view.setNeedsLayout()
+        }
+
         // This ensures that our navigation bar will be transparent.
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()
@@ -247,10 +227,10 @@ extension RiValT_Base_ViewController {
         
         let gradientLayer = CAGradientLayer()
         gradientLayer.colors = [
-            (self.isDarkMode ? UIColor(white: Self._darkModeMax, alpha: 1.0) : UIColor(white: Self._lightModeMax, alpha: 1.0)).cgColor,
-            (self.isDarkMode ? UIColor(white: Self._darkModeMin, alpha: 1.0) : UIColor(white: Self._lightModeMin, alpha: 1.0)).cgColor
+            UIColor.gradientStart.resolvedColor(with: view.traitCollection).cgColor,
+            UIColor.gradientEnd.resolvedColor(with: view.traitCollection).cgColor
         ]
-        gradientLayer.frame = view.frame
+        gradientLayer.frame = view.bounds
         self.gradientLayer = gradientLayer
 
         view.layer.insertSublayer(gradientLayer, at: 0)
