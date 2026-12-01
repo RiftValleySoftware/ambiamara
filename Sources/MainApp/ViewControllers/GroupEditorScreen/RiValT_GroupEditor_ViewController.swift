@@ -279,6 +279,7 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     /// Backdrops for the scrolling rows beneath the summary and toolbar.
     private let _headerBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
     private let _toolbarBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    // Keep the background gradient opaque under the summary. The edge mask supplies the fade.
     private let _headerBlurTint = CAGradientLayer()
     private let _toolbarBlurTint = CAGradientLayer()
     private let _toolbarBlurTintMask = CAGradientLayer()
@@ -456,7 +457,6 @@ extension RiValT_GroupEditor_ViewController {
         self.toolbar?.standardAppearance = appearance
         self.toolbar?.scrollEdgeAppearance = appearance
 
-        self._headerBlurTint.opacity = 0.76
         self._toolbarBlurTint.mask = self._toolbarBlurTintMask
         if let collectionView = self.collectionView {
             if #available(iOS 26.0, *) {
