@@ -14,6 +14,10 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     /// The transport shared by the timer delegate and the app's remote settings.
     static let shared = RiValT_BluetoothRemote()
 
+    #if DEBUG && targetEnvironment(simulator)
+    private let simulator = RiValT_SimulatorRemote()
+    #endif
+
     /// Shared device identifiers and packet framing for the Bluetooth link.
     private typealias Packet = RiValT_BluetoothRemotePacket
 
@@ -71,7 +75,17 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 
     /// Registers lifecycle observers once and starts hosting on a supported iPad.
     func activate() {
-        guard UIDevice.current.userInterfaceIdiom == .pad, !ProcessInfo.processInfo.isMacCatalystApp, isEnabled else { return }
+        guard !ProcessInfo.processInfo.isMacCatalystApp, isEnabled else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if let simulator {
+            simulator.listen { [weak self] message, reply in
+                guard let self, self.isEnabled, UIApplication.shared.applicationState == .active else { reply([:]); return }
+                self.onRequest?(message, reply)
+            }
+            return
+        }
+        #endif
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
         if !observing {
             observing = true
             let center = NotificationCenter.default

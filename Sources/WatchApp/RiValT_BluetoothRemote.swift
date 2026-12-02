@@ -14,6 +14,10 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     /// The transport shared by the timer delegate and the app's remote settings.
     static let shared = RiValT_BluetoothRemote()
 
+    #if DEBUG && targetEnvironment(simulator)
+    private let simulator = RiValT_SimulatorRemote()
+    #endif
+
     /// Shared device identifiers and packet framing for the Bluetooth link.
     private typealias Packet = RiValT_BluetoothRemotePacket
 
@@ -75,6 +79,12 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     /// Initializes the central manager or resumes discovery when browsing or using an iPad.
     func activate() {
         guard usesIPad || isBrowsing else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if simulator != nil, usesIPad {
+            isConnected = true
+            return
+        }
+        #endif
         if manager == nil {
             manager = CBCentralManager(delegate: self, queue: .main)
         } else if let manager, manager.state != .poweredOn {
@@ -185,6 +195,12 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 
     /// Sends a single framed request and calls the matching reply or failure handler.
     func request(_ message: [String: Any], reply: @escaping ([String: Any]) -> Void, failure: @escaping () -> Void) {
+        #if DEBUG && targetEnvironment(simulator)
+        if let simulator, usesIPad {
+            simulator.request(message, reply: reply, failure: failure)
+            return
+        }
+        #endif
         guard usesIPad, isConnected, onReply == nil, let peer, let channel else {
             failure()
             return

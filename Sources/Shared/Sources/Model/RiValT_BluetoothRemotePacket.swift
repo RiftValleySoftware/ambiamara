@@ -89,3 +89,94 @@ enum RiValT_BluetoothRemotePacket {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+import Darwin
+
+/// Carries one remote request and reply per UDP datagram between simulators on this Mac.
+final class RiValT_SimulatorRemote {
+    typealias Message = [String: Any]
+    private let token: String
+    private let port: UInt16
+    private var listener: DispatchSourceRead?
+
+    init?() {
+        let env = ProcessInfo.processInfo.environment
+        guard let token = env["RVT_SIM_REMOTE_TOKEN"], UUID(uuidString: token) != nil,
+              let value = env["RVT_SIM_REMOTE_PORT"], let port = UInt16(value), port > 1023 else { return nil }
+        self.token = token
+        self.port = port
+    }
+
+    private var address: sockaddr_in {
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        return address
+    }
+
+    private func encode(_ message: Message) -> Data? {
+        try? PropertyListSerialization.data(fromPropertyList: ["token": token, "message": message], format: .binary, options: 0)
+    }
+
+    private func receive(_ fd: Int32, from peer: inout sockaddr_in) -> Message? {
+        var bytes = [UInt8](repeating: 0, count: 65535)
+        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let count = withUnsafeMutablePointer(to: &peer) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { recvfrom(fd, &bytes, bytes.count, 0, $0, &size) }
+        }
+        guard count > 0, let packet = try? PropertyListSerialization.propertyList(from: Data(bytes.prefix(count)), format: nil) as? Message,
+              packet["token"] as? String == token else { return nil }
+        return packet["message"] as? Message
+    }
+
+    private func send(_ data: Data, to destination: sockaddr_in, on fd: Int32) -> Bool {
+        var peer = destination
+        return withUnsafePointer(to: &peer) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { addr in
+                data.withUnsafeBytes { sendto(fd, $0.baseAddress, $0.count, 0, addr, socklen_t(MemoryLayout<sockaddr_in>.size)) == $0.count }
+            }
+        }
+    }
+
+    func listen(_ answer: @escaping (Message, @escaping (Message) -> Void) -> Void) {
+        guard listener == nil else { return }
+        let fd = socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else { return }
+        var local = address
+        let result = withUnsafePointer(to: &local) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard result == 0 else { close(fd); return }
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
+        source.setCancelHandler { close(fd) }
+        source.setEventHandler { [weak self] in
+            var peer = sockaddr_in()
+            guard let self, let message = self.receive(fd, from: &peer) else { return }
+            answer(message) { response in
+                if let data = self.encode(response) { _ = self.send(data, to: peer, on: fd) }
+            }
+        }
+        listener = source
+        source.resume()
+    }
+
+    func request(_ message: Message, reply: @escaping (Message) -> Void, failure: @escaping () -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fd = socket(AF_INET, SOCK_DGRAM, 0)
+            guard fd >= 0 else { DispatchQueue.main.async(execute: failure); return }
+            defer { close(fd) }
+            var timeout = timeval(tv_sec: 2, tv_usec: 0)
+            var peer = sockaddr_in()
+            guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout.size(ofValue: timeout))) == 0,
+                  let data = self.encode(message), self.send(data, to: self.address, on: fd),
+                  let response = self.receive(fd, from: &peer) else { DispatchQueue.main.async(execute: failure); return }
+            DispatchQueue.main.async { reply(response) }
+        }
+    }
+
+    deinit { listener?.cancel() }
+}
+#endif
