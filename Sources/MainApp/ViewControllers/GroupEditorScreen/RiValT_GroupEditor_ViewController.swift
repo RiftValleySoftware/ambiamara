@@ -1620,6 +1620,17 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDelegate {
         self.selectTimer(at: inIndexPath, in: inCollectionView, allowsEditing: true)
     }
 
+    /// Whether the local user is moving a timer or group in the editor.
+    var isReorderingTimers: Bool { _groupDrag != nil || _timerDragSession != nil || collectionView?.hasActiveDrop == true }
+
+    /// Selects the Watch's group through the same path as a tap on a row background.
+    func selectGroup(firstTimer: Timer) -> Bool {
+        guard !isReorderingTimers, let collectionView, let path = firstTimer.indexPath else { return false }
+        collectionView.scrollToItem(at: path, at: [], animated: false)
+        selectTimer(at: path, in: collectionView, allowsEditing: false)
+        return firstTimer.isSelected
+    }
+
     /// Applies a timer selection and optionally opens the editor for a direct timer tap.
     private func selectTimer(at inIndexPath: IndexPath, in inCollectionView: UICollectionView, allowsEditing: Bool) {
         guard self._groupDrag == nil, (0..<self.timerModel.count).contains(inIndexPath.section) else { return }

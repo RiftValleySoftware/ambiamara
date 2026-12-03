@@ -26,6 +26,7 @@ struct RiValT_Watch_App_MainContentView: View {
         case controls
         /// The device picker for choosing the timer host.
         case devices
+        case groups
         var id: Int { self.rawValue }
     }
 
@@ -69,9 +70,18 @@ struct RiValT_Watch_App_MainContentView: View {
                 switch sheet {
                 case .devices:
                     DevicePicker { self.sheet = nil }
+                case .groups:
+                    GroupPicker(model: self.model) { self.sheet = nil }
                 case .controls:
                     List {
                         if let snapshot = self.model.snapshot {
+                            if snapshot.selectableGroups?.isEmpty == false {
+                                NavigationLink {
+                                    GroupPicker(model: self.model) { self.sheet = nil }
+                                } label: {
+                                    Label(watchText("SLUG-WATCH-SELECT-GROUP"), systemImage: "rectangle.grid.1x2")
+                                }
+                            }
                             ForEach([Operation.reset, .fastForward, .stop].filter(snapshot.commands.contains), id: \.self) { operation in
                                 Button {
                                     self.model.send(operation, for: snapshot)
@@ -140,7 +150,7 @@ struct RiValT_Watch_App_MainContentView: View {
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(verbatim: Self.clockText(seconds))
+            Text(verbatim: RiValT_ComplicationState.clockText(seconds))
                 .font(.system(size: 65, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -190,14 +200,6 @@ struct RiValT_Watch_App_MainContentView: View {
         }
     }
 
-    /// Formats remaining seconds for the Watch readout, including an hours field when needed.
-    private static func clockText(_ seconds: Int) -> String {
-        if seconds >= 3600 {
-            return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-        }
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-
     /// The displayed name of the selected iPad or paired iPhone.
     private var hostName: String {
         self.bluetooth.usesIPad ? self.bluetooth.selectedDeviceName ?? "iPad" : "iPhone"
@@ -234,6 +236,9 @@ struct RiValT_Watch_App_MainContentView: View {
                 Text(verbatim: instruction)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
+                if self.model.snapshot?.selectableGroups?.isEmpty == false {
+                    Button(watchText("SLUG-WATCH-SELECT-GROUP")) { self.sheet = .groups }
+                }
                 if self.model.isConnecting {
                     ProgressView()
                         .accessibilityHidden(true)
@@ -302,6 +307,97 @@ private struct TimerScreenGestures: ViewModifier {
                         .accessibilityAction { model.send(rewind, for: snapshot) }
                 }
             }
+    }
+}
+
+/// Presents the host's groups in the same row and timer order as its editor.
+private struct GroupPicker: View {
+    @ObservedObject var model: RiValT_ObservableModel
+    let close: () -> Void
+    @State private var requestedGroup: RiValT_RemoteState.GroupSummary?
+    @State private var didCenterSelection = false
+
+    private var initialScrollTarget: UUID? {
+        guard !didCenterSelection, let snapshot = model.snapshot, let groups = snapshot.selectableGroups else { return nil }
+        // Leave room below the selection to center it when it falls at the end of an incoming page.
+        let rows = model.hasMoreGroups ? groups.dropLast(2) : groups[...]
+        return rows.first { $0.number == snapshot.groupNumber }?.id
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            groupList
+                .task(id: initialScrollTarget) {
+                    guard let id = initialScrollTarget else { return }
+                    // Let the presented list lay out its rows before positioning the selection.
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(id, anchor: .center)
+                    didCenterSelection = true
+                }
+        }
+        .navigationTitle(watchText("SLUG-WATCH-SELECT-GROUP"))
+        .onChange(of: model.snapshot?.stamp) {
+            guard let snapshot = model.snapshot, snapshot.selectableGroups != nil else { close(); return }
+            if snapshot.groupNumber == requestedGroup?.number, snapshot.timerNumber == 1, !model.isSendingCommand, !model.commandRejected {
+                close()
+            } else if !model.isSendingCommand {
+                requestedGroup = nil
+            }
+        }
+    }
+
+    private var groupList: some View {
+        List {
+            if let snapshot = model.snapshot, let groups = snapshot.selectableGroups {
+                ForEach(groups) { group in
+                    let selected = group.number == snapshot.groupNumber
+                    Button {
+                        requestedGroup = group
+                        model.send(command: .selectGroup(group.id), for: snapshot)
+                    } label: {
+                        HStack {
+                            timerStrip(group.presetPhases, selectedNumber: selected ? snapshot.timerNumber : nil)
+                            Spacer(minLength: 2)
+                            Text(verbatim: RiValT_ComplicationState.clockText(group.totalDuration))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                        }
+                    }
+                    .listRowBackground(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(selected ? Color.accentColor : Color(white: 0.13)))
+                    .accessibilityLabel(String.localizedStringWithFormat(watchText("SLUG-ACC-WATCH-GROUP"), group.number, group.presetPhases.count))
+                    .accessibilityValue(Duration.seconds(group.totalDuration).formatted(.units(width: .wide)))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .disabled(model.isSendingCommand)
+                    .id(group.id)
+                }
+            }
+        }
+    }
+
+    /// Keeps the preset colors on the same dark surface when the row is highlighted.
+    private func timerStrip(_ phases: [RiValT_RemoteState.PresetPhase], selectedNumber: Int?) -> some View {
+        let box = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let square = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+        return HStack(spacing: 3) {
+            ForEach(phases.indices, id: \.self) { index in
+                let phase = phases[index]
+                let selected = index + 1 == selectedNumber
+                square.fill(Color(selected ? "Selected-Cell-Background" : phase.fillColorName))
+                    .overlay {
+                        if selected { square.strokeBorder(Color(phase.selectedColorName), lineWidth: 2) }
+                    }
+                    .frame(width: 13, height: 13)
+            }
+        }
+        .padding(.leading, 5)
+        .frame(width: 71, height: 25, alignment: .leading)
+        .background(box.fill(Color("Selected-Cell-Background")))
+        .overlay { box.strokeBorder(.white.opacity(0.22), lineWidth: 1) }
+        .environment(\.colorScheme, .dark)
     }
 }
 

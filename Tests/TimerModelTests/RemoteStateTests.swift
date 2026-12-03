@@ -135,7 +135,7 @@ final class RemoteStateTests: XCTestCase {
         XCTAssertEqual(received.commands, [.start, .stop])
         host.update(received)
         let request = rewindRequest()
-        XCTAssertEqual(host.consumeCommand(request, at: deadline), .rewindGroup)
+        XCTAssertEqual(host.consumeCommand(request, at: deadline), .timer(.rewindGroup))
         XCTAssertNil(host.consumeCommand(request, at: deadline))
 
         let queued = rewindRequest()
@@ -149,13 +149,78 @@ final class RemoteStateTests: XCTestCase {
         let running = sample(deadline: deadline.addingTimeInterval(12))
         host.update(running)
         let command = pauseRequest(for: host)
-        XCTAssertEqual(host.consumeCommand(command, at: deadline), .pause)
+        XCTAssertEqual(host.consumeCommand(command, at: deadline), .timer(.pause))
         // Re-delivery before the UI switches to paused must also be harmless.
         XCTAssertNil(host.consumeCommand(command, at: deadline))
         host.update(sample(phase: .paused, remaining: 12, commands: [.resume, .stop]))
         host.update(running)
         XCTAssertNil(host.consumeCommand(command, at: deadline))
-        XCTAssertEqual(host.consumeCommand(pauseRequest(for: host), at: deadline), .pause)
+        XCTAssertEqual(host.consumeCommand(pauseRequest(for: host), at: deadline), .timer(.pause))
+    }
+
+    func testSelectGroupUsesTheAdvertisedGroupIDAndRejectsStaleSelections() throws {
+        var host = Remote.Host()
+        var ready = sample(phase: .ready, commands: [.start])
+        let first = Remote.GroupSummary(id: UUID(), number: 2, presetPhases: [.standard, .warning, .final], totalDuration: 3661)
+        ready.selectableGroups = [first]
+        let received = try PropertyListDecoder().decode(Remote.Snapshot.self, from: PropertyListEncoder().encode(ready))
+        XCTAssertEqual(received.selectableGroups, [first])
+        XCTAssertEqual(received.commands, [.start])
+        host.update(received)
+        func selection(_ id: UUID) -> [String: Any] {
+            var request = pauseRequest(for: host)
+            Remote.Command.selectGroup(id).write(to: &request)
+            return request
+        }
+        XCTAssertNil(host.consumeCommand(selection(UUID()), at: deadline))
+        let valid = selection(first.id)
+        XCTAssertEqual(host.consumeCommand(valid, at: deadline), .selectGroup(first.id))
+        XCTAssertNil(host.consumeCommand(valid, at: deadline))
+
+        let stale = selection(first.id)
+        ready.selectableGroups = [.init(id: first.id, number: 1, presetPhases: [.warningThenFinal, .standard], totalDuration: 0)]
+        host.update(ready)
+        XCTAssertNil(host.consumeCommand(stale, at: deadline))
+        for phase: Remote.Phase in [.countdown, .paused, .alarm, .unavailable] {
+            host.update(sample(phase: phase))
+            XCTAssertNil(host.consumeCommand(selection(first.id), at: deadline))
+        }
+    }
+
+    func testGroupPagesPreserveOrderAndRestartAfterHostEdits() throws {
+        var host = Remote.Host()
+        var ready = sample(phase: .ready)
+        let groups = (1...65).map { Remote.GroupSummary(id: UUID(), number: $0, presetPhases: [.standard], totalDuration: $0) }
+        ready.selectableGroups = groups
+        host.update(ready)
+        XCTAssertNil(host.groupPage(for: [:]), "Older Watches do not request a group list.")
+        var request: [String: Any] = ["groupOffset": 0, "session": host.session, "revision": host.revision]
+        var page = try XCTUnwrap(host.groupPage(for: request))
+        var loaded = page.groups
+        while page.hasMore {
+            request["groupOffset"] = loaded.count
+            page = try XCTUnwrap(host.groupPage(for: request))
+            XCTAssertEqual(page.offset, loaded.count)
+            guard !page.groups.isEmpty else { return XCTFail("Missing next page") }
+            loaded += page.groups
+        }
+        XCTAssertEqual(loaded, groups)
+        ready.selectableGroups?.removeFirst()
+        host.update(ready)
+        let restarted = try XCTUnwrap(host.groupPage(for: request))
+        XCTAssertEqual(restarted.offset, 0)
+        XCTAssertEqual(restarted.groups.first, groups[1])
+    }
+
+    func testGroupColorsFollowTheConfiguredStartingPhaseInPresetOrder() {
+        let model = TimerModel()
+        for (duration, warning, final) in [(0, 0, 0), (60, 59, 0), (60, 59, 15), (60, 0, 59)] {
+            let timer = model.createNewTimerAtEndOf(group: 0)
+            timer.startingTimeInSeconds = duration
+            timer.warningTimeInSeconds = warning
+            timer.finalTimeInSeconds = final
+        }
+        XCTAssertEqual(model[0].map(\.presetPhase), [.standard, .warning, .warningThenFinal, .final])
     }
 
     func testLateWrongHostAndOutOfOrderCommandsAreIgnored() {
@@ -176,7 +241,7 @@ final class RemoteStateTests: XCTestCase {
         var unavailableAction = fresh
         unavailableAction["command"] = "resume"
         XCTAssertNil(host.consumeCommand(unavailableAction, at: deadline))
-        XCTAssertEqual(host.consumeCommand(fresh, at: deadline), .pause)
+        XCTAssertEqual(host.consumeCommand(fresh, at: deadline), .timer(.pause))
     }
 
     func testClockCompensatesForSkewProcessingAndVariableTransit() {

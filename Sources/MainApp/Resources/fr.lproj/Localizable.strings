@@ -267,6 +267,8 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-SYNCING" = "Mise à jour…";
 // Opens the chooser for the device running the timer.
 "SLUG-TIMER-DEVICE" = "Appareil du minuteur";
+"SLUG-WATCH-SELECT-GROUP" = "Choisir un groupe";
+"SLUG-ACC-WATCH-GROUP" = "Groupe %1$d. Nombre de minuteurs : %2$d.";
 "SLUG-WATCH-DEVICES-TITLE" = "Appareils";
 "SLUG-WATCH-COMPLICATION-NAME" = "Minuteur Rift Valley";
 // Watch heading. The integers are group number, timer number, and number of timers in the group. All are one-based.

@@ -165,10 +165,16 @@ extension RiValT_WatchDelegate {
             publishSnapshot()
         }
 
+        let page = host.groupPage(for: request)
+        state.selectableGroups = page?.groups
         guard let encoded = try? PropertyListEncoder().encode(state) else { reply([:]); return }
         var response: [String: Any] = ["version": 1, "request": requestID, "session": host.session, "revision": host.revision,
                                       "hostReceived": received.timeIntervalSince1970, "hostReplied": Date().timeIntervalSince1970,
                                       "state": encoded, "accepted": accepted]
+        if let page {
+            response["groupOffset"] = page.offset
+            response["moreGroups"] = page.hasMore
+        }
         if state.phase == .unavailable, let face = RiValT_AppDelegate.appDelegateInstance?.remoteSnapshot(forComplication: true) {
             response["complicationState"] = try? PropertyListEncoder().encode(face)
         }

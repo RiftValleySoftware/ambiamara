@@ -81,6 +81,7 @@ enum RiValT_ComplicationState {
                      localSampleDate: Date? = nil, in storage: UserDefaults? = defaults) {
         guard let defaults = storage, (defaults.string(forKey: sourceKey) ?? "phone") == source else { return }
         var snapshot = snapshot
+        snapshot.selectableGroups = nil
         // Only the paired phone confirms the installed countdown while the Watch app is suspended.
         if source != "phone" { snapshot.complicationAlarmAtDeadline = nil }
         let previous = read(from: defaults)

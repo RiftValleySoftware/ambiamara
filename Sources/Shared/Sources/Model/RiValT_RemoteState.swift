@@ -27,6 +27,64 @@ enum RiValT_RemoteState {
         case rewindGroup
     }
 
+    /// The phase at the start of a preset determines its color in both group pickers.
+    enum PresetPhase: String, Codable {
+        case standard, warning, warningThenFinal, final
+
+        var fillColorName: String {
+            switch self {
+            case .standard: return "Cell-Background"
+            case .warning, .warningThenFinal: return "Warning-Cell-Background"
+            case .final: return "Final-Cell-Background"
+            }
+        }
+
+        var selectedColorName: String {
+            switch self {
+            case .standard: return "Start-Color"
+            case .warning, .warningThenFinal: return "Warn-Color"
+            case .final: return "Final-Color"
+            }
+        }
+    }
+
+    /// The identity, position and contents of one row in the host’s group editor.
+    struct GroupSummary: Codable, Equatable, Identifiable {
+        let id: UUID
+        let number: Int
+        let presetPhases: [PresetPhase]
+        let totalDuration: Int
+    }
+
+    struct GroupPage {
+        let groups: [GroupSummary]
+        let offset: Int
+        let hasMore: Bool
+    }
+
+    enum Command: Equatable {
+        case timer(TimerOperation)
+        case selectGroup(UUID)
+
+        init?(request: [String: Any]) {
+            guard let name = request["command"] as? String else { return nil }
+            if let operation = TimerOperation(rawValue: name) {
+                self = .timer(operation)
+            } else if name == "selectGroup", let id = request["groupID"] as? String, let uuid = UUID(uuidString: id) {
+                self = .selectGroup(uuid)
+            } else { return nil }
+        }
+
+        func write(to request: inout [String: Any]) {
+            switch self {
+            case .timer(let operation): request["command"] = operation.rawValue
+            case .selectGroup(let id):
+                request["command"] = "selectGroup"
+                request["groupID"] = id.uuidString
+            }
+        }
+    }
+
     /// The countdown state displayed by the host and its remotes.
     enum Phase: String, Codable {
         /// The host has no interactive timer to control.
@@ -79,6 +137,8 @@ enum RiValT_RemoteState {
         var stamp: String?
         /// Advertised separately so older Watches can still decode every value in the commands array.
         var canRewindGroup: Bool?
+        /// Groups in editor order, present only while the host permits group selection.
+        var selectableGroups: [GroupSummary]?
         /// Seconds in later timers included in the host's displayed countdown.
         var followingDuration: Int?
         /// The countdown that Play would start while the host editor is showing an individual preset.
@@ -101,6 +161,13 @@ enum RiValT_RemoteState {
         /// Checks the advertised commands and the separately negotiated group rewind capability.
         func supports(_ operation: TimerOperation) -> Bool {
             operation == .rewindGroup ? canRewindGroup == true : commands.contains(operation)
+        }
+
+        func supports(command: Command) -> Bool {
+            switch command {
+            case .timer(let operation): return supports(operation)
+            case .selectGroup(let id): return selectableGroups?.contains { $0.id == id } == true
+            }
         }
 
         /// TimerEngine displays ceiling seconds. A delayed message therefore still shows the current second.
@@ -151,6 +218,7 @@ enum RiValT_RemoteState {
         func representsSameControlState(as other: Self) -> Bool {
             timerID == other.timerID && groupNumber == other.groupNumber && timerNumber == other.timerNumber
                 && groupSize == other.groupSize && commands == other.commands && canRewindGroup == other.canRewindGroup && warning == other.warning
+                && selectableGroups == other.selectableGroups
                 && final == other.final && deadline == other.deadline
                 && (followingDuration ?? 0) == (other.followingDuration ?? 0)
                 && complicationPresetTime == other.complicationPresetTime
@@ -179,14 +247,25 @@ extension RiValT_RemoteState {
             snapshot = state
         }
 
+        /// Keep each catalog page small enough for Bluetooth. Only continue a list from this revision.
+        func groupPage(for request: [String: Any]) -> GroupPage? {
+            guard let groups = snapshot?.selectableGroups, let requested = request["groupOffset"] as? Int else {
+                return nil
+            }
+            let sameRevision = request["session"] as? String == session && request["revision"] as? Int == revision
+            let offset = sameRevision && (0...groups.count).contains(requested) ? requested : 0
+            let page = groups.dropFirst(offset).prefix(32)
+            return GroupPage(groups: Array(page), offset: offset, hasMore: page.endIndex < groups.endIndex)
+        }
+
         /// Consume the revision before UIKit handles the action, even when navigation finishes asynchronously.
-        mutating func consumeCommand(_ request: [String: Any], at now: Date) -> TimerOperation? {
-            guard let operation = request["command"] as? String, let command = TimerOperation(rawValue: operation),
+        mutating func consumeCommand(_ request: [String: Any], at now: Date) -> Command? {
+            guard let command = Command(request: request),
                   let expires = request["expires"] as? TimeInterval,
                   (0...4).contains(expires - now.timeIntervalSince1970),
                   request["session"] as? String == session,
                   request["revision"] as? Int == revision,
-                  snapshot?.supports(command) == true else { return nil }
+                  snapshot?.supports(command: command) == true else { return nil }
             revision += 1
             return command
         }

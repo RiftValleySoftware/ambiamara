@@ -48,18 +48,6 @@ class RiValT_RunningTimer_Numerical_ViewController: RiValT_RunningTimer_Base_Vie
     
     /* ############################################################## */
     /**
-     This is the density of the grid. It is this many hexagons high.
-     */
-    private static let _gridDensity: CGFloat = 40
-    
-    /* ############################################################## */
-    /**
-     This is the thickness of the hex grid lines.
-     */
-    private static let _gridLineWidth: CGFloat = 0.1
-
-    /* ############################################################## */
-    /**
      This is the main view, containing the digital display.
      */
     @IBOutlet weak var digitalDisplayContainerView: UIView?
@@ -111,123 +99,43 @@ class RiValT_RunningTimer_Numerical_ViewController: RiValT_RunningTimer_Base_Vie
     
     /* ############################################################## */
     /**
-     The image that displays the "hex grid" over the digital display.
+     The grid over the digital display.
      */
-    @IBOutlet weak var hexGridImageView: UIImageView?
-    
-    /* ############################################################## */
-    /**
-     The stack view that contains the digit pairs.
-     */
-    @IBOutlet var digitContainerInternalView: UIView?
+    @IBOutlet weak var hexGridView: RiValT_HexGridView?
 }
 
-/* ###################################################################################################################################### */
-// MARK: Private Static Functions
-/* ###################################################################################################################################### */
-extension RiValT_RunningTimer_Numerical_ViewController {
-    /* ################################################################## */
-    /**
-     This function generates an overlay image of a faint "hex grid" that allows us to simulate an old-fashioned "fluorescent" display.
-     
-     - parameter inBounds: The main bounds of the screen, from which the array will be calculated.
-     */
-    private static func _generateHexOverlayImage(_ inBounds: CGRect) -> UIImage? {
-        /* ############################################################## */
-        /**
-         This returns a [CGMutablePath](https://developer.apple.com/documentation/coregraphics/cgmutablepath), describing a "pointy side up" hexagon.
-         
-         - parameter inRadius: The radius, in display units.
-         
-         - returns: A tuple, containing a [CGMutablePath](https://developer.apple.com/documentation/coregraphics/cgmutablepath), describing a "pointy side up" hexagon, and the size of the hexagon.
-         */
-        func _getHexPath(radius inRadius: CGFloat) -> (CGMutablePath, CGSize) {
-            /* ########################################################## */
-            /**
-             Internal static cache struct.
-             */
-            struct _HexCache {
-                /// The cached point-up hexagon outline.
-                static var hexPath = CGMutablePath()
-                /// The radius used to build the cached outline.
-                static var hexSize = CGFloat(-1)
-                /// The bounding size of the cached hexagon.
-                static var hexBoxSize = CGSize.zero
-            }
+/// Draws the fluorescent display's mesh at the resolution of its current window.
+final class RiValT_HexGridView: UIView {
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext(), !bounds.isEmpty else { return }
 
-            // Look for cache break. Otherwise, return our cache.
-            guard _HexCache.hexSize != inRadius else { return (_HexCache.hexPath, _HexCache.hexBoxSize) }
+        let portraitPhone = traitCollection.userInterfaceIdiom == .phone && bounds.height > bounds.width
+        let density: CGFloat = portraitPhone ? 50 : 40
+        let pixel = 1 / contentScaleFactor
+        let radius = max(pixel, bounds.height / (2 * density))
+        let width = radius * CGFloat(3).squareRoot()
+        let rowSpacing = 1.5 * radius
 
-            let angle = CGFloat(60).radians
-            let cx = inRadius
-            let cy = inRadius
-            let r = inRadius
-            var points = [CGPoint]()
-            var minX: CGFloat = inRadius * 2
-            for i in 0...6 {
-                let x = cx + r * cos(angle * CGFloat(i) - CGFloat(30).radians)
-                let y = cy + r * sin(angle * CGFloat(i) - CGFloat(30).radians)
-                minX = min(minX, x)
-                points.append(CGPoint(x: x, y: y))
-            }
-            
-            for i in points.indices {
-                points[i].x -= minX
-            }
+        context.setStrokeColor(UIColor.gray.withAlphaComponent(0.8).cgColor)
+        context.setLineWidth(pixel)
 
-            let path = CGMutablePath()
-            
-            path.move(to: points[0])
-            for point in points.dropFirst() {
-                path.addLine(to: point)
-            }
-            
-            path.closeSubpath()
-
-            let boundingBox = path.boundingBox.size
-            
-            _HexCache.hexPath = path
-            _HexCache.hexSize = inRadius
-            _HexCache.hexBoxSize = boundingBox
-
-            return (path, boundingBox)
-        }
-
-        let hexWidth: CGFloat = inBounds.height / Self._gridDensity
-        let radius = hexWidth / 2
-        let (hexPath, hexBoxSize) = _getHexPath(radius: radius)
-
-        let oneHexWidth = hexBoxSize.width
-        let oneHexHeight = hexBoxSize.height
-        let halfWidth = oneHexWidth / 2
-        let nudgeY = radius + ((oneHexHeight - oneHexWidth) * 2)
-
-        let cols = Int(ceil(inBounds.width / oneHexWidth)) + 1
-        let rows = Int(ceil(inBounds.height / nudgeY)) + 1
-
-        let path = CGMutablePath()
-
-        for row in 0..<rows {
-            let offsetX = (row % 2 == 0) ? 0 : halfWidth
-            for col in 0..<cols {
-                let x = CGFloat(col) * oneHexWidth + offsetX
-                let y = CGFloat(row) * nudgeY
-                let transform = CGAffineTransform(translationX: x, y: y)
-                path.addPath(hexPath, transform: transform)
+        // Each cell supplies its two upper edges and its right edge. Neighboring cells complete the outline.
+        let firstRow = Int(floor(rect.minY / rowSpacing)) - 1
+        let lastRow = Int(ceil(rect.maxY / rowSpacing))
+        for row in firstRow...lastRow {
+            let y = CGFloat(row) * rowSpacing
+            let offset = row.isMultiple(of: 2) ? 0 : width / 2
+            let firstColumn = Int(floor((rect.minX - offset) / width)) - 1
+            let lastColumn = Int(ceil((rect.maxX - offset) / width))
+            for column in firstColumn...lastColumn {
+                let x = CGFloat(column) * width + offset
+                context.move(to: CGPoint(x: x, y: y + radius / 2))
+                context.addLine(to: CGPoint(x: x + width / 2, y: y))
+                context.addLine(to: CGPoint(x: x + width, y: y + radius / 2))
+                context.addLine(to: CGPoint(x: x + width, y: y + rowSpacing))
             }
         }
-
-        let strokeColor = UIColor.gray.withAlphaComponent(0.8).cgColor
-        let clearColor = UIColor.clear.cgColor
-        
-        return UIGraphicsImageRenderer(size: inBounds.size).image { inContext in
-            let ctx = inContext.cgContext
-            ctx.addPath(path)
-            ctx.setLineWidth(Self._gridLineWidth)
-            ctx.setStrokeColor(strokeColor)
-            ctx.setFillColor(clearColor)
-            ctx.strokePath()
-        }
+        context.strokePath()
     }
 }
 
@@ -248,7 +156,7 @@ extension RiValT_RunningTimer_Numerical_ViewController {
         // is a general-purpose Mac detector, and works better than the precompiler targetEnvironment test.
         // Blur filter looks like crap on Mac.
         self.blurFilterView?.isHidden = ProcessInfo().isMacCatalystApp || isHighContrastMode
-        self.hexGridImageView?.isHidden = isHighContrastMode
+        self.hexGridView?.isHidden = isHighContrastMode
     }
     
     /* ############################################################## */
@@ -271,22 +179,6 @@ extension RiValT_RunningTimer_Numerical_ViewController {
         let duration = myContainer?.countdown?.totalDuration ?? 0
         hoursContainerView?.isHidden = duration < TimerEngine.secondsInHour
         minutesContainerView?.isHidden = duration < TimerEngine.secondsInMinute
-    }
-
-    /* ############################################################## */
-    /**
-     Called when the view has rearranged its view hierarchy.
-     */
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        if !isHighContrastMode,
-           let bounds = digitContainerInternalView?.bounds,
-           (hexGridImageView?.image?.size ?? .zero) != bounds.size {
-            DispatchQueue(label: "generateHex").async {
-                let hexGrid = Self._generateHexOverlayImage(bounds)
-                DispatchQueue.main.async { self.hexGridImageView?.image = hexGrid }
-            }
-        }
     }
 
     /* ############################################################## */

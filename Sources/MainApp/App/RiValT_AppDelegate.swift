@@ -139,7 +139,7 @@ extension RiValT_AppDelegate {
             switch phase {
             case .countdown, .warning, .final: commands.append(.pause)
             case .paused: commands.append(.resume)
-            case .ready: commands.append(.start)
+            case .ready where timer.startingTimeInSeconds > 0: commands.append(.start)
             default: break
             }
             commands.append(.stop)
@@ -169,7 +169,7 @@ extension RiValT_AppDelegate {
         let deadline = phase.isCounting && scrubPreview == nil ? timer.countdownDeadline : nil
         // Use the same next-timer test as the controller's alarm handler.
         let alarmAtDeadline = deadline != nil && running?.isDragging == false && running?.nextTimer == nil
-        let state = RiValT_WatchDelegate.Snapshot(timerID: timer.id, groupNumber: index.section + 1, timerNumber: index.item + 1,
+        var state = RiValT_WatchDelegate.Snapshot(timerID: timer.id, groupNumber: index.section + 1, timerNumber: index.item + 1,
                                                   groupSize: timer.group?.count ?? 0, phase: phase, remaining: remaining,
                                                   deadline: deadline,
                                                   warning: timer.warningRangeUpperBound, final: timer.finalRangeUpperBound,
@@ -180,13 +180,47 @@ extension RiValT_AppDelegate {
         if forComplication {
             let sceneState = groupEditorController?.navigationController?.viewIfLoaded?.window?.windowScene?.activationState
             if sceneState != .foregroundActive && sceneState != .foregroundInactive { return state.rewoundForComplication }
+        } else {
+            state.selectableGroups = selectableGroups(on: controller, phase: phase)
         }
         return state
     }
 
+    /// Rewinding stops the engine at its preset. A mid-countdown pause still owns its current group.
+    private func selectableGroups(on controller: UIViewController?, phase: RiValT_WatchDelegate.Phase) -> [RiValT_RemoteState.GroupSummary]? {
+        guard phase == .ready, (controller as? RiValT_RunningTimer_ContainerViewController)?.isDragging != true,
+              (controller as? RiValT_GroupEditor_ViewController)?.isReorderingTimers != true else { return nil }
+        return timerModel.enumerated().compactMap { section, group in
+            guard let first = group.first else { return nil }
+            return .init(id: group.id, number: section + 1, presetPhases: group.map(\.presetPhase),
+                         totalDuration: TimerCountdown(first, combineTimers: true).totalDuration)
+        }
+    }
+
     /// Run an accepted remote command through the same actions used on the main device.
-    func performRemoteCommand(_ command: RiValT_WatchDelegate.TimerOperation) -> Bool {
-        guard self.remoteSnapshot().supports(command) else { return false }
+    func performRemoteCommand(_ command: RiValT_RemoteState.Command) -> Bool {
+        guard self.remoteSnapshot().supports(command: command) else { return false }
+        switch command {
+        case .selectGroup(let id):
+            guard let first = timerModel.first(where: { $0.id == id })?.first else { return false }
+            switch remoteController {
+            case let running as RiValT_RunningTimer_ContainerViewController:
+                running.rewind(to: first)
+            case let editor as RiValT_GroupEditor_ViewController:
+                return editor.selectGroup(firstTimer: first)
+            case let editor as RiValT_TimerEditor_PageViewContainer:
+                first.isSelected = true
+                updateSettings()
+                editor.showSelectedTimer()
+            default: return false
+            }
+            return true
+        case .timer(let operation):
+            return performRemoteTimerOperation(operation)
+        }
+    }
+
+    private func performRemoteTimerOperation(_ command: RiValT_WatchDelegate.TimerOperation) -> Bool {
         switch self.remoteController {
         case let running as RiValT_RunningTimer_ContainerViewController:
             let item: UIBarButtonItem?

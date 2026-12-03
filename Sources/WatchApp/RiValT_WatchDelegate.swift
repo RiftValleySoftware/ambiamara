@@ -44,6 +44,8 @@ final class RiValT_WatchDelegate: NSObject {
     private nonisolated let complicationDeliveries = DispatchGroup()
     /// The latest live host sample with its countdown deadline converted to Watch time.
     private(set) var snapshot: Snapshot?
+    /// Whether another page of groups follows the latest sample.
+    private(set) var hasMoreGroups = false
     /// Whether the chosen host has provided a valid live sample on the current connection.
     private(set) var canReachHost = false
     /// Whether session activation or the latest state request failed.
@@ -69,7 +71,7 @@ final class RiValT_WatchDelegate: NSObject {
     /// A control intent kept with the host state the wearer saw while a poll was in flight.
     private struct PendingCommand {
         /// The timer operation selected by the wearer.
-        let operation: TimerOperation
+        let command: RiValT_RemoteState.Command
         /// The host process that supplied the displayed snapshot.
         let session: String
         /// The control revision displayed when the wearer tapped.
@@ -213,6 +215,7 @@ extension RiValT_WatchDelegate {
     /// Discards the live snapshot and host clock estimate, then notifies observers.
     private func clearSnapshot() {
         snapshot = nil
+        hasMoreGroups = false
         hostSession = nil
         clock = RiValT_RemoteState.Clock()
         canReachHost = false
@@ -244,13 +247,13 @@ extension RiValT_WatchDelegate {
     }
 
     /// Sends a command immediately on WatchConnectivity and waits for an in-flight poll on the serial Bluetooth link.
-    func sendCommand(command: TimerOperation) {
+    func sendCommand(_ command: RiValT_RemoteState.Command) {
         guard active, canReachHost, !isUpdateInProgress, linkIsReachable,
-              let hostSession, snapshot?.supports(command) == true else { return }
+              let hostSession, snapshot?.supports(command: command) == true else { return }
         let tapped = Date()
-        pendingPauseRemaining = command == .pause ? snapshot?.displayRemaining(at: tapped) : nil
+        pendingPauseRemaining = command == .timer(.pause) ? snapshot?.displayRemaining(at: tapped) : nil
         if pendingID != nil, padLink.usesIPad {
-            waitingForPoll = PendingCommand(operation: command, session: hostSession, revision: revision, tapped: tapped)
+            waitingForPoll = PendingCommand(command: command, session: hostSession, revision: revision, tapped: tapped)
             commandRejected = false
             isUpdateInProgress = true
             updateHandler?()
@@ -261,15 +264,16 @@ extension RiValT_WatchDelegate {
     }
 
     /// Sends a snapshot request or expiring command over the selected transport and starts a reply timeout.
-    private func request(command: TimerOperation?, tapped: Date? = nil) {
+    private func request(command: RiValT_RemoteState.Command?, tapped: Date? = nil) {
         let id = UUID().uuidString
         var packet: [String: Any] = ["version": 1, "request": id]
+        packet["groupOffset"] = snapshot?.selectableGroups?.count ?? 0
+        packet["session"] = hostSession
+        packet["revision"] = revision
         let sent = Date()
         if let command {
-            guard let hostSession else { return }
-            packet["command"] = command.rawValue
-            packet["session"] = hostSession
-            packet["revision"] = revision
+            guard hostSession != nil else { return }
+            command.write(to: &packet)
             packet["expires"] = clock.hostDate(forLocalDate: tapped ?? sent).addingTimeInterval(3).timeIntervalSince1970
             isUpdateInProgress = true
             commandRejected = false
@@ -329,11 +333,17 @@ extension RiValT_WatchDelegate {
         else { failed(id: id); return }
         state.deadline = state.deadline.map(clock.localDate(forHostDate:))
         state.stamp = "\(session)-\(updatedRevision)"
+        if let offset = reply["groupOffset"] as? Int, offset > 0 {
+            guard state.stamp == snapshot?.stamp, let previous = snapshot?.selectableGroups,
+                  previous.count == offset, let page = state.selectableGroups else { failed(id: id); return }
+            state.selectableGroups = page.isEmpty ? previous : previous + page
+        }
         cancelComplicationRewind()
         pendingID = nil
         hostSession = session
         revision = updatedRevision
         snapshot = state
+        hasMoreGroups = reply["moreGroups"] as? Bool == true
         let hostDate = Date(timeIntervalSince1970: repliedAtHost)
         if state.phase != .unavailable {
             RiValT_ComplicationState.save(state, updatedAt: hostDate, source: complicationSource, confirmed: true,
@@ -352,15 +362,15 @@ extension RiValT_WatchDelegate {
         if let intent = waitingForPoll {
             waitingForPoll = nil
             if intent.session == session, intent.revision == updatedRevision,
-               (0..<3).contains(Date().timeIntervalSince(intent.tapped)), state.supports(intent.operation) {
-                request(command: intent.operation, tapped: intent.tapped)
+               (0..<3).contains(Date().timeIntervalSince(intent.tapped)), state.supports(command: intent.command) {
+                request(command: intent.command, tapped: intent.tapped)
                 return
             }
             commandRejected = true
         }
         pendingPauseRemaining = nil
         updateHandler?()
-        if needsRefresh { refresh() } else { scheduleRefresh(in: 3) }
+        if needsRefresh || hasMoreGroups { refresh() } else { scheduleRefresh(in: 3) }
     }
 
     /// Keep background execution until the main actor has stored the delivered snapshot.

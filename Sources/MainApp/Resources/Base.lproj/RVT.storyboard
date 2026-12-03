@@ -1306,9 +1306,9 @@
                                         </view>
                                         <blurEffect style="light"/>
                                     </visualEffectView>
-                                    <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="FWR-6n-958">
+                                    <view opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="FWR-6n-958" customClass="RiValT_HexGridView" customModule="RVT" customModuleProvider="target">
                                         <rect key="frame" x="0.0" y="272.33333333333331" width="393" height="101.33333333333331"/>
-                                    </imageView>
+                                    </view>
                                 </subviews>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <gestureRecognizers/>
@@ -1340,12 +1340,11 @@
                     <navigationItem key="navigationItem" id="RBv-vi-uf0"/>
                     <connections>
                         <outlet property="blurFilterView" destination="YVz-Ds-9ul" id="FEF-uD-dLY"/>
-                        <outlet property="digitContainerInternalView" destination="uth-2t-NS6" id="M1q-Cy-DU8"/>
                         <outlet property="digitalDisplayContainerView" destination="ytG-gx-lI0" id="Qsc-Ij-Pxu"/>
                         <outlet property="digitalDisplayViewHours" destination="ZNS-4C-FAd" id="eHR-ah-2RU"/>
                         <outlet property="digitalDisplayViewMinutes" destination="cPg-nf-zpa" id="Dji-vU-cF3"/>
                         <outlet property="digitalDisplayViewSeconds" destination="pum-Xq-gfI" id="xT9-UW-gjD"/>
-                        <outlet property="hexGridImageView" destination="FWR-6n-958" id="UMl-3v-2eS"/>
+                        <outlet property="hexGridView" destination="FWR-6n-958" id="UMl-3v-2eS"/>
                         <outlet property="hoursContainerView" destination="Z96-QR-EFw" id="o88-zH-9p9"/>
                         <outlet property="minutesContainerView" destination="083-8V-F5O" id="cet-Ga-krZ"/>
                         <outlet property="secondsContainerView" destination="Zaj-Z2-YyU" id="hDw-01-JJ4"/>

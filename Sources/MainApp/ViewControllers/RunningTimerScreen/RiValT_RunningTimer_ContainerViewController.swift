@@ -12,6 +12,44 @@ import UIKit
 import AVKit
 import RVS_BasicGCDTimer
 import CoreHaptics
+import os
+
+/// Owns the running timer's player on a serial queue. AVAudioPlayer can activate or release audio hardware during play and stop.
+private final class TimerSoundPlayer {
+    private let queue = DispatchQueue(label: "com.riftvalleysoftware.ambiamara.timer-audio", qos: .userInitiated)
+    private let latestRequest = OSAllocatedUnfairLock<UUID?>(initialState: nil)
+    private var player: AVAudioPlayer?
+
+    func play(_ url: URL, loops: Int) {
+        let request = UUID()
+        latestRequest.withLock { $0 = request }
+        queue.async { [self] in
+            guard latestRequest.withLock({ $0 == request }) else { return }
+            if loops == -1, player?.url == url, player?.numberOfLoops == -1, player?.isPlaying == true { return }
+
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playback {
+                // Timer sounds should also play when the phone is in Silent mode.
+                try? session.setCategory(.playback, mode: .default, options: [])
+            }
+            guard let next = try? AVAudioPlayer(contentsOf: url) else { return }
+            next.numberOfLoops = loops
+            // A rewind, dismissal, or another sound can arrive while the audio hardware is being configured.
+            guard latestRequest.withLock({ $0 == request }) else { return }
+            player?.stop()
+            player = next
+            next.play()
+        }
+    }
+
+    func stop() {
+        latestRequest.withLock { $0 = nil }
+        queue.async { [self] in
+            player?.stop()
+            player = nil
+        }
+    }
+}
 
 /* ###################################################################################################################################### */
 // MARK: - The Main Container View Controller for the Running Timer -
@@ -94,7 +132,7 @@ class RiValT_RunningTimer_ContainerViewController: UIViewController {
     /**
      This is the audio player (for playing alarm sounds).
     */
-    private var _audioPlayer: AVAudioPlayer!
+    private let _soundPlayer = TimerSoundPlayer()
     
     /* ############################################################## */
     /**
@@ -392,7 +430,6 @@ extension RiValT_RunningTimer_ContainerViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         self.controlToolbar?.isHidden = !RiValT_Settings().displayToolbar
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: []) // This line ensures that the sound will play, even with the ringer off.
         self.view?.backgroundColor = isHighContrastMode ? .systemBackground : .black
 
         self._selectionFeedbackGenerator.prepare()
@@ -465,8 +502,7 @@ extension RiValT_RunningTimer_ContainerViewController {
         self.navigationController?.isNavigationBarHidden = false
         super.viewWillDisappear(inIsAnimated)
         self.timer?.stop()
-        self._audioPlayer?.stop()
-        self._audioPlayer = nil
+        self._soundPlayer.stop()
         self._autoHideTimer?.invalidate()
         self._autoHideTimer = nil
         self._alarmTimer?.invalidate()
@@ -721,11 +757,17 @@ extension RiValT_RunningTimer_ContainerViewController {
 
     /// Return to the group's first playable preset and leave it waiting for Play on this screen.
     func rewindToGroupStart() {
+        guard let first = self.groupTimers.first(where: { $0.startingTimeInSeconds > 0 }) ?? self.timer else { return }
+        rewind(to: first)
+    }
+
+    /// Installs a rewound preset on this screen without applying the automatic-start preference.
+    func rewind(to first: Timer) {
         guard let current = self.timer else { return }
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         self._autoHideTimer?.isRunning = false
-        if let first = self.groupTimers.first(where: { $0.startingTimeInSeconds > 0 }), first !== current {
+        if first !== current {
             current.tickHandler = nil
             current.transitionHandler = nil
             current.stop()
@@ -735,6 +777,8 @@ extension RiValT_RunningTimer_ContainerViewController {
             first.isSelected = true
             self.timer = first
             self.watchDelegate?.updateSettings()
+            self.exposeCurrentDisplay()
+            self.numericalDisplayController?.view.setNeedsLayout()
             if let row = first.indexPath?.row { self.flashTimerNumber(row) }
         } else {
             current.stop()
@@ -1088,26 +1132,24 @@ extension RiValT_RunningTimer_ContainerViewController {
         guard let soundType = self.timer?.group?.soundType else { return }
         switch soundType {
         case .sound(soundFileName: let soundFileURLString):
-            if !(self._audioPlayer?.isPlaying ?? false),
-               let actualURLString = RiValT_Settings.soundURIs.first(where: { $0.contains(soundFileURLString) }),
+            if let actualURLString = RiValT_Settings.soundURIs.first(where: { $0.contains(soundFileURLString) }),
                let soundURL = URL(string: actualURLString) {
-                self.playThisSound(soundURL, numberOfRepeats: -1)
+                self._soundPlayer.play(soundURL, loops: -1)
             }
 
         case .vibrate:
-            self._audioPlayer?.stop()  // Belt and suspenders.
+            self._soundPlayer.stop()  // Belt and suspenders.
             AudioServicesPlayAlertSound(kSystemSoundID_Vibrate)
 
         case .soundVibrate(soundFileName: let soundFileURLString):
-            if !(self._audioPlayer?.isPlaying ?? false),
-               let actualURLString = RiValT_Settings.soundURIs.first(where: { $0.contains(soundFileURLString) }),
+            if let actualURLString = RiValT_Settings.soundURIs.first(where: { $0.contains(soundFileURLString) }),
                let soundURL = URL(string: actualURLString) {
-                self.playThisSound(soundURL, numberOfRepeats: -1)
+                self._soundPlayer.play(soundURL, loops: -1)
             }
             AudioServicesPlayAlertSound(kSystemSoundID_Vibrate)
             
         case .none:
-            self._audioPlayer?.stop()
+            self._soundPlayer.stop()
         }
     }
     
@@ -1119,22 +1161,7 @@ extension RiValT_RunningTimer_ContainerViewController {
         if let transitionSoundURLString = self.timer?.group?.transitionSoundFilename,
            let actualURLString = RiValT_Settings.transitionSoundURIs.first(where: { $0.contains(transitionSoundURLString) }),
            let transitionSoundURL = URL(string: actualURLString) {
-            self.playThisSound(transitionSoundURL, numberOfRepeats: 0)
-        }
-    }
-
-    /* ################################################################## */
-    /**
-     This plays any sound, using a given URL.
-     
-     - parameter inSoundURL: This is the URI to the sound resource.
-     - parameter inRepeatCount: The number of times to repeat. -1 (continuous), if not provided.
-     */
-    func playThisSound(_ inSoundURL: URL, numberOfRepeats inRepeatCount: Int = -1) {
-        if let audioPlayer = try? AVAudioPlayer(contentsOf: inSoundURL) {
-            audioPlayer.numberOfLoops = inRepeatCount
-            self._audioPlayer = audioPlayer
-            audioPlayer.play()
+            self._soundPlayer.play(transitionSoundURL, loops: 0)
         }
     }
 }
@@ -1151,7 +1178,7 @@ extension RiValT_RunningTimer_ContainerViewController {
      */
     @IBAction func rightSwipeReceived(_: Any) {
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         if !RiValT_Settings().displayToolbar {
             self.fastForwardHit()
             self.updateDisplays()
@@ -1166,7 +1193,7 @@ extension RiValT_RunningTimer_ContainerViewController {
      */
     @IBAction func leftSwipeReceived(_: Any) {
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         if !RiValT_Settings().displayToolbar {
             self.rewindHit()
             self.updateDisplays()
@@ -1181,7 +1208,7 @@ extension RiValT_RunningTimer_ContainerViewController {
      */
     @IBAction func doubleTapReceived(_: Any) {
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         if !RiValT_Settings().displayToolbar {
             self.stopHit()
         } else if RiValT_Settings().autoHideToolbar {
@@ -1201,7 +1228,7 @@ extension RiValT_RunningTimer_ContainerViewController {
             return
         }
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         if !RiValT_Settings().displayToolbar {
             self.playPauseHit()
         } else if RiValT_Settings().autoHideToolbar {
@@ -1258,7 +1285,7 @@ extension RiValT_RunningTimer_ContainerViewController {
         let timer = countdown.timer
         if timer.isTimerInAlarm {
             self._alarmTimer?.isRunning = false
-            self._audioPlayer?.stop()
+            self._soundPlayer.stop()
         }
         if !_combineTimers, !timer.isTimerRunning {
             timer.start()
@@ -1334,7 +1361,7 @@ extension RiValT_RunningTimer_ContainerViewController {
                 self.impactHaptic(1.0)
                 if _combineTimers, timer.isTimerInAlarm {
                     self._alarmTimer?.isRunning = false
-                    self._audioPlayer?.stop()
+                    self._soundPlayer.stop()
                 }
                 if !_combineTimers, !timer.isTimerRunning {
                     timer.start()
@@ -1382,7 +1409,7 @@ extension RiValT_RunningTimer_ContainerViewController {
      */
     @IBAction func toolbarItemHit(_ inSender: UIBarButtonItem) {
         self._alarmTimer?.isRunning = false
-        self._audioPlayer?.stop()
+        self._soundPlayer.stop()
         self.selectionHaptic()
         if stopToolbarItem == inSender {
             self.stopHit()

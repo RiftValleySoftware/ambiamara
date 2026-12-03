@@ -123,6 +123,11 @@ extension RiValT_TimerEditor_PageViewContainer {
     override func viewWillAppear(_ inIsAnimated: Bool) {
         super.viewWillAppear(inIsAnimated)
         self.navigationController?.isNavigationBarHidden = false
+        self.showSelectedTimer()
+    }
+
+    /// Opens the selected preset after navigation or a Watch group selection.
+    func showSelectedTimer() {
         guard let firstViewController = storyboard?.instantiateViewController(withIdentifier: RiValT_EditTimer_ViewController.storyboardID) as? RiValT_EditTimer_ViewController else { return }
         firstViewController.myContainer = self
         firstViewController.timer = self.timerModel?.selectedTimer

@@ -42,6 +42,8 @@ final class RiValT_ObservableModel: ObservableObject {
 
     /// The most recent timer sample while a live host is reachable.
     var snapshot: Snapshot? { self.connection.canReachHost ? self.connection.snapshot : nil }
+    /// Whether the host still has more group rows to deliver.
+    var hasMoreGroups: Bool { self.connection.hasMoreGroups }
     /// Whether the active transport is waiting for a connection or first response.
     var isConnecting: Bool { self.connection.isConnecting }
     /// Whether the active connection is reporting a failure.
@@ -129,15 +131,19 @@ final class RiValT_ObservableModel: ObservableObject {
 
     /// A group can advance or the host can change while the wearer is choosing an action.
     func send(_ operation: Operation, for displayed: Snapshot) {
+        send(command: .timer(operation), for: displayed)
+    }
+
+    func send(command: RiValT_RemoteState.Command, for displayed: Snapshot) {
         guard !self.isSendingCommand else { return }
         guard let current = self.snapshot,
               let stamp = displayed.stamp, current.stamp == stamp,
-              current.supports(operation),
+              current.supports(command: command),
               current.deadline.map({ $0 > .now }) ?? true
         else {
             self.connection.refresh()
             return
         }
-        self.connection.sendCommand(command: operation)
+        self.connection.sendCommand(command)
     }
 }

@@ -1133,6 +1133,15 @@ extension Timer {
      */
     var timerMode: TimerEngine.Mode { self._engine.mode }
 
+    /// Describes the starting phase shown in the group editor and the Watch picker.
+    var presetPhase: RiValT_RemoteState.PresetPhase {
+        let duration = startingTimeInSeconds
+        guard duration > 0 else { return .standard }
+        if finalRangeUpperBound >= duration { return .final }
+        if warningRangeUpperBound >= duration { return finalRangeUpperBound > 0 ? .warningThenFinal : .warning }
+        return .standard
+    }
+
     /// Used by remote displays to project the same second and phase as the engine.
     var countdownDeadline: Date? { self._engine.countdownDeadline }
     /// The exclusive upper bound in seconds for a valid warning threshold.

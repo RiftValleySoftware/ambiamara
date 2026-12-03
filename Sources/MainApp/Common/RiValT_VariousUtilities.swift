@@ -654,6 +654,33 @@ class RiValT_TimerArray_AddCell: RiValT_BaseCollectionCell {
     }
 }
 
+private extension RiValT_RemoteState.PresetPhase {
+    /// Selected cells have a black background in either appearance.
+    private static let selectedColorTraits = UITraitCollection {
+        $0.userInterfaceStyle = .dark
+        $0.accessibilityContrast = .normal
+    }
+
+    var selectedColor: UIColor {
+        return UIColor(named: selectedColorName, in: nil, compatibleWith: Self.selectedColorTraits)?
+            .resolvedColor(with: Self.selectedColorTraits) ?? .white
+    }
+
+    var selectedTextColor: UIColor {
+        let color = selectedColor
+        return UIColor { $0.accessibilityContrast == .high ? .white : color }
+    }
+
+    var accessibilityDescription: String? {
+        switch self {
+        case .standard: return nil
+        case .warning: return "SLUG-TIMER-ENTIRELY-IN-WARNING".localizedVariant
+        case .warningThenFinal: return "SLUG-TIMER-STARTS-IN-WARNING".localizedVariant
+        case .final: return "SLUG-TIMER-ENTIRELY-IN-FINAL".localizedVariant
+        }
+    }
+}
+
 /* ###################################################################################################################################### */
 // MARK: - One Display Cell for the Collection View -
 /* ###################################################################################################################################### */
@@ -661,68 +688,7 @@ class RiValT_TimerArray_AddCell: RiValT_BaseCollectionCell {
  This describes each cell, representing a timer, in the collection view.
  */
 class RiValT_TimerArray_IconCell: RiValT_BaseCollectionCell {
-    /// The preset's starting phase and whether Warning continues to the end.
-    private enum PresetPhase {
-        case standard
-        case warning
-        case warningThenFinal
-        case final
-
-        init(timer: Timer) {
-            let duration = timer.startingTimeInSeconds
-            guard duration > 0 else {
-                self = .standard
-                return
-            }
-            let final = timer.finalRangeUpperBound
-            if final >= duration {
-                self = .final
-            } else if timer.warningRangeUpperBound >= duration {
-                self = final > 0 ? .warningThenFinal : .warning
-            } else {
-                self = .standard
-            }
-        }
-
-        /// Selected cells have a black background in either appearance.
-        private static let selectedColorTraits = UITraitCollection {
-            $0.userInterfaceStyle = .dark
-            $0.accessibilityContrast = .normal
-        }
-
-        var selectedColor: UIColor {
-            let assetName: String
-            switch self {
-            case .standard: assetName = "Start-Color"
-            case .warning, .warningThenFinal: assetName = "Warn-Color"
-            case .final: assetName = "Final-Color"
-            }
-            return UIColor(named: assetName, in: nil, compatibleWith: Self.selectedColorTraits)?
-                .resolvedColor(with: Self.selectedColorTraits) ?? .white
-        }
-
-        var selectedTextColor: UIColor {
-            let color = selectedColor
-            return UIColor { $0.accessibilityContrast == .high ? .white : color }
-        }
-
-        var unselectedBackgroundColor: UIColor? {
-            switch self {
-            case .standard: return UIColor(named: "Cell-Background")
-            case .warning, .warningThenFinal: return UIColor(named: "Warning-Cell-Background")
-            case .final: return UIColor(named: "Final-Cell-Background")
-            }
-        }
-
-        var accessibilityDescription: String? {
-            switch self {
-            case .standard: return nil
-            case .warning: return "SLUG-TIMER-ENTIRELY-IN-WARNING".localizedVariant
-            case .warningThenFinal: return "SLUG-TIMER-STARTS-IN-WARNING".localizedVariant
-            case .final: return "SLUG-TIMER-ENTIRELY-IN-FINAL".localizedVariant
-            }
-        }
-    }
+    private typealias PresetPhase = RiValT_RemoteState.PresetPhase
 
     /// Unselected cells use dark fills in light appearance and light fills in dark appearance.
     private static let _unselectedTextColor = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }
@@ -799,13 +765,13 @@ class RiValT_TimerArray_IconCell: RiValT_BaseCollectionCell {
      */
     func configure(with inItem: Timer, indexPath inIndexPath: IndexPath, myController inMyController: RiValT_GroupEditor_ViewController?) {
         let hasSetTime = 0 < inItem.startingTimeInSeconds
-        let phase = PresetPhase(timer: inItem)
+        let phase = inItem.presetPhase
         // A shortcut threshold is already represented by the full duration in its starting phase.
         let hasWarning = hasSetTime && phase == .standard && 0 < inItem.warningTimeInSeconds
         let hasFinal = hasSetTime && phase != .final && 0 < inItem.finalTimeInSeconds
         let duration = inItem.setTimeDisplay
 
-        self.contentView.backgroundColor = inItem.isSelected ? UIColor(named: "Selected-Cell-Background") : phase.unselectedBackgroundColor
+        self.contentView.backgroundColor = inItem.isSelected ? UIColor(named: "Selected-Cell-Background") : UIColor(named: phase.fillColorName)
         self.contentView.borderColor = inItem.isSelected ? phase.selectedColor : nil
         self.contentView.borderWidth = inItem.isSelected ? Self.borderWidthInDisplayUnits : 0
         self.contentView.cornerRadius = Self._cornerRadiusInDisplayUnits

@@ -267,6 +267,8 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-SYNCING" = "Atualizando…";
 // Opens the chooser for the device running the timer.
 "SLUG-TIMER-DEVICE" = "Dispositivo do temporizador";
+"SLUG-WATCH-SELECT-GROUP" = "Selecionar grupo";
+"SLUG-ACC-WATCH-GROUP" = "Grupo %1$d. Número de temporizadores: %2$d.";
 "SLUG-WATCH-DEVICES-TITLE" = "Dispositivos";
 "SLUG-WATCH-COMPLICATION-NAME" = "Temporizador RVT";
 // Watch heading. The integers are group number, timer number, and number of timers in the group. All are one-based.

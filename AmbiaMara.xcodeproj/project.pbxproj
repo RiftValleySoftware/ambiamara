@@ -18,6 +18,7 @@
 		5EB7ED46FECB426CB492AE2A /* RiValT_BluetoothRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E653B3C32745CF9A6A105A /* RiValT_BluetoothRemote.swift */; };
 		7239CA3CF10245FA8F29FB45 /* RiValT_TimerBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28354935E7EB4BAE9B1AFE6A /* RiValT_TimerBackup.swift */; };
 		7971B929111F406C8576B009 /* RiValT_TimerBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28354935E7EB4BAE9B1AFE6A /* RiValT_TimerBackup.swift */; };
+		7E7E222598194DF686BE803A /* GroupColors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96BE54D438B04F9B8981F726 /* GroupColors.xcassets */; };
 		8F6FBC4BAF7542B8838237D8 /* RiValT_BluetoothRemotePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */; };
 		942A2007CE4046D1B76E7142 /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
 		A11111111111111111111101 /* RiValT_ComplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11111111111111111111100 /* RiValT_ComplicationState.swift */; };
@@ -156,6 +157,7 @@
 		D4FC4A3F2DB1476700E5F0E5 /* 16-snoring-1.mp3 in Copy Alarm Sound Files */ = {isa = PBXBuildFile; fileRef = D4B01F73281F58D200B07C56 /* 16-snoring-1.mp3 */; };
 		D92737EBCA9C4E988DA46AC7 /* RemoteStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230D39B6498A4E57B3FEE5E8 /* RemoteStateTests.swift */; };
 		F11019B6F3284E61BC01BE6F /* Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = D4F83C9D2D63DB10009C4646 /* Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F275A7C13766431FAF821441 /* GroupColors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96BE54D438B04F9B8981F726 /* GroupColors.xcassets */; };
 		FE8A1A3600B64A18825A0D91 /* Watch_App.docc in Sources */ = {isa = PBXBuildFile; fileRef = FE8A1A3500B64A18825A0D91 /* Watch_App.docc */; };
 /* End PBXBuildFile section */
 
@@ -303,6 +305,7 @@
 		428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_BluetoothRemotePacket.swift; sourceTree = "<group>"; };
 		4DF5F90F95A441CF811ECE94 /* RiValT_GroupEditor_Popover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_GroupEditor_Popover.swift; sourceTree = "<group>"; };
 		53C803D74B6A4A0A994D2CB1 /* Watch_Complications.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = Watch_Complications.docc; sourceTree = "<group>"; };
+		96BE54D438B04F9B8981F726 /* GroupColors.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = GroupColors.xcassets; sourceTree = "<group>"; };
 		A11111111111111111111100 /* RiValT_ComplicationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_ComplicationState.swift; sourceTree = "<group>"; };
 		D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_RemoteState.swift; sourceTree = "<group>"; };
 		D40EA1B02DCEB12B00DC49BC /* RiValT_ObservableModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_ObservableModel.swift; sourceTree = "<group>"; };
@@ -815,6 +818,7 @@
 		D4EDB3002D90549700419E6C /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				96BE54D438B04F9B8981F726 /* GroupColors.xcassets */,
 				D4F826FA2DB9656200815664 /* TransitionSounds */,
 				D4B01F65281F58D200B07C56 /* Sounds */,
 				D4C1B6202D806D6E00CEA6BF /* Digital.ttf */,
@@ -1094,6 +1098,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D43B97692DA2C1D10028E023 /* Assets.xcassets in Resources */,
+				F275A7C13766431FAF821441 /* GroupColors.xcassets in Resources */,
 				D43B976B2DA2C1D10028E023 /* LaunchScreen.storyboard in Resources */,
 				D4E10DBD2DB05B290088DB50 /* Digital.ttf in Resources */,
 				D43B976C2DA2C1D10028E023 /* RVT.storyboard in Resources */,
@@ -1132,6 +1137,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D46BC2182D8612DF0094B052 /* Assets.xcassets in Resources */,
+				7E7E222598194DF686BE803A /* GroupColors.xcassets in Resources */,
 				D4C1B6212D806D6E00CEA6BF /* Digital.ttf in Resources */,
 				D41CDA1230B8C95900516284 /* InfoPlist.strings in Resources */,
 				0B5C75C67BB94456BE174B32 /* PrivacyInfo.xcprivacy in Resources */,
@@ -1398,7 +1404,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1420,7 +1426,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara;
 				PRODUCT_NAME = RVT;
 				REGISTER_APP_GROUPS = YES;
@@ -1441,7 +1447,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1463,7 +1469,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara;
 				PRODUCT_NAME = RVT;
 				REGISTER_APP_GROUPS = YES;
@@ -1483,7 +1489,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1508,7 +1514,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.littlegreenviper.TimerEngine;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -1529,7 +1535,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1554,7 +1560,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.littlegreenviper.TimerEngine;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -1783,7 +1789,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1801,7 +1807,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1823,7 +1829,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1841,7 +1847,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1862,7 +1868,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1878,7 +1884,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara.watchkitapp.complications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1900,7 +1906,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3014;
+				CURRENT_PROJECT_VERSION = 0000;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1916,7 +1922,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.riftvalleysoftware.ambiamara.watchkitapp.complications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
