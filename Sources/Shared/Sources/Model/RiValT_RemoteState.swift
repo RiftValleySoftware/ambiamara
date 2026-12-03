@@ -85,6 +85,11 @@ enum RiValT_RemoteState {
         }
     }
 
+    /// The foreground screen supplying the interactive Watch readout.
+    enum HostScreen: String, Codable {
+        case groupEditor, timerEditor, runningTimer
+    }
+
     /// The countdown state displayed by the host and its remotes.
     enum Phase: String, Codable {
         /// The host has no interactive timer to control.
@@ -133,6 +138,8 @@ enum RiValT_RemoteState {
         let final: Int
         /// The operations advertised in the host's response.
         let commands: [TimerOperation]
+        /// Absent from older hosts, complication samples, and screens without timer controls.
+        var hostScreen: HostScreen?
         /// On the Watch, identifies the specific host state the displayed controls describe.
         var stamp: String?
         /// Advertised separately so older Watches can still decode every value in the commands array.
@@ -218,7 +225,7 @@ enum RiValT_RemoteState {
         func representsSameControlState(as other: Self) -> Bool {
             timerID == other.timerID && groupNumber == other.groupNumber && timerNumber == other.timerNumber
                 && groupSize == other.groupSize && commands == other.commands && canRewindGroup == other.canRewindGroup && warning == other.warning
-                && selectableGroups == other.selectableGroups
+                && hostScreen == other.hostScreen && selectableGroups == other.selectableGroups
                 && final == other.final && deadline == other.deadline
                 && (followingDuration ?? 0) == (other.followingDuration ?? 0)
                 && complicationPresetTime == other.complicationPresetTime

@@ -49,6 +49,8 @@ struct RiValT_Watch_App_MainContentView: View {
                       snapshot.timerID != nil,
                       snapshot.phase != .ready || snapshot.remaining > 0 {
                 self.timerView(snapshot)
+                    .highPriorityGesture(self.seekGesture(for: snapshot),
+                                         including: snapshot.supports(.fastForward) ? .all : .subviews)
             } else {
                 self.connectionView
             }
@@ -109,6 +111,16 @@ struct RiValT_Watch_App_MainContentView: View {
         }
     }
 
+    /// A horizontal swipe on the countdown uses the host's single-timer transport controls.
+    private func seekGesture(for snapshot: Snapshot) -> some Gesture {
+        DragGesture(minimumDistance: 24).onEnded { swipe in
+            let travel = swipe.translation
+            guard abs(travel.width) >= 24, abs(travel.width) > 1.5 * abs(travel.height) else { return }
+            let operation: Operation = travel.width > 0 ? .fastForward : .reset
+            if snapshot.supports(operation) { self.model.send(operation, for: snapshot) }
+        }
+    }
+
     /// Refreshes a running readout on the host-aligned second boundaries.
     @ViewBuilder private func timerView(_ snapshot: Snapshot) -> some View {
         if let deadline = snapshot.deadline {
@@ -145,14 +157,22 @@ struct RiValT_Watch_App_MainContentView: View {
                 .minimumScaleFactor(0.7)
                 .allowsHitTesting(false)
             Spacer(minLength: 0)
-            Label(updating ? watchText("SLUG-SYNCING") : phase.title,
-                  systemImage: updating ? "arrow.triangle.2.circlepath" : phase.symbol)
-                .foregroundStyle(updating ? Color.secondary : phase.color)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .allowsHitTesting(false)
+            Group {
+                if updating {
+                    Label(watchText("SLUG-SYNCING"), systemImage: "arrow.triangle.2.circlepath")
+                } else if let editor = snapshot.hostScreen?.editorLabel {
+                    editor
+                } else {
+                    Label(phase.title, systemImage: phase.symbol)
+                }
+            }
+            .foregroundStyle(updating ? Color.secondary : phase.color)
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .allowsHitTesting(false)
             Text(verbatim: RiValT_ComplicationState.clockText(seconds))
+                .foregroundStyle(phase == .ready && snapshot.hostScreen == .runningTimer ? Color("Paused-Color") : phase.color)
                 .font(.system(size: 65, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -243,8 +263,14 @@ struct RiValT_Watch_App_MainContentView: View {
 
         return ScrollView {
             VStack(spacing: 6) {
-                Text(verbatim: host)
-                    .font(.headline)
+                Group {
+                    if let editor = self.model.snapshot?.hostScreen?.editorLabel {
+                        editor
+                    } else {
+                        Text(verbatim: host)
+                    }
+                }
+                .font(.headline)
                 Text(verbatim: instruction)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
@@ -460,6 +486,17 @@ private struct DevicePicker: View {
         }
         .navigationTitle(watchText("SLUG-WATCH-DEVICES-TITLE"))
         .onDisappear { self.bluetooth.endBrowsing() }
+    }
+}
+
+private extension RiValT_RemoteState.HostScreen {
+    /// Identifies the editor even when its selected timer has no duration.
+    var editorLabel: Label<Text, Image>? {
+        switch self {
+        case .groupEditor: return Label(watchText("SLUG-WATCH-GROUP-EDITOR"), systemImage: "rectangle.grid.1x2")
+        case .timerEditor: return Label(watchText("SLUG-WATCH-TIMER-EDITOR"), systemImage: "pencil")
+        case .runningTimer: return nil
+        }
     }
 }
 

@@ -109,16 +109,26 @@ extension RiValT_AppDelegate {
         (self.complicationController as? RiValT_RunningTimer_ContainerViewController)?.isDragging == true
     }
 
+    private func hostScreen(for controller: UIViewController?) -> RiValT_RemoteState.HostScreen? {
+        switch controller {
+        case is RiValT_GroupEditor_ViewController: return .groupEditor
+        case is RiValT_TimerEditor_PageViewContainer: return .timerEditor
+        case is RiValT_RunningTimer_ContainerViewController: return .runningTimer
+        default: return nil
+        }
+    }
+
     /// Read the active screen and selected timer together, on the main thread.
     func remoteSnapshot(forComplication: Bool = false) -> RiValT_WatchDelegate.Snapshot {
         // The face can show the timer under a presented controller while the host is in the foreground.
         let controller = forComplication ? self.complicationController : self.remoteController
         let running = controller as? RiValT_RunningTimer_ContainerViewController
+        let screen = hostScreen(for: controller)
         guard let timer = running?.timer ?? self.timerModel.selectedTimer,
               let index = timer.indexPath
         else {
             return .init(timerID: nil, groupNumber: 0, timerNumber: 0, groupSize: 0, phase: .unavailable,
-                         remaining: 0, deadline: nil, warning: 0, final: 0, commands: [])
+                         remaining: 0, deadline: nil, warning: 0, final: 0, commands: [], hostScreen: forComplication ? nil : screen)
         }
 
         let scrubPreview = running?.timer === timer ? running?.scrubPreview : nil
@@ -143,7 +153,8 @@ extension RiValT_AppDelegate {
             default: break
             }
             commands.append(.stop)
-            if phase == .alarm || !timer.isTimerAtStart || running.prevTimer != nil {
+            // A fresh countdown can still display its preset second. Rewind already has an effect then.
+            if phase != .ready || !timer.isTimerAtStart || running.prevTimer != nil {
                 commands.append(.reset)
             }
             if phase != .alarm {
@@ -152,7 +163,7 @@ extension RiValT_AppDelegate {
             if running.isDragging {
                 commands.removeAll()
             }
-        } else if controller is RiValT_GroupEditor_ViewController || controller is RiValT_TimerEditor_PageViewContainer {
+        } else if screen == .groupEditor || screen == .timerEditor {
             phase = .ready
             if timer.startingTimeInSeconds > 0 {
                 commands = [.start]
@@ -173,7 +184,8 @@ extension RiValT_AppDelegate {
                                                   groupSize: timer.group?.count ?? 0, phase: phase, remaining: remaining,
                                                   deadline: deadline,
                                                   warning: timer.warningRangeUpperBound, final: timer.finalRangeUpperBound,
-                                                  commands: commands, canRewindGroup: commands.contains(.stop) ? true : nil,
+                                                  commands: commands, hostScreen: forComplication ? nil : screen,
+                                                  canRewindGroup: commands.contains(.stop) ? true : nil,
                                                   followingDuration: followingDuration, complicationPresetTime: complicationPresetTime,
                                                   complicationRewindTime: countdown.totalDuration,
                                                   complicationAlarmAtDeadline: alarmAtDeadline ? true : nil)

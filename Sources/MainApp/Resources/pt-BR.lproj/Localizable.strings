@@ -268,6 +268,8 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 // Opens the chooser for the device running the timer.
 "SLUG-TIMER-DEVICE" = "Dispositivo do temporizador";
 "SLUG-WATCH-SELECT-GROUP" = "Selecionar grupo";
+"SLUG-WATCH-GROUP-EDITOR" = "Editor de grupos";
+"SLUG-WATCH-TIMER-EDITOR" = "Editor de temporizadores";
 "SLUG-ACC-WATCH-GROUP" = "Grupo %1$d. Número de temporizadores: %2$d.";
 "SLUG-WATCH-DEVICES-TITLE" = "Dispositivos";
 "SLUG-WATCH-COMPLICATION-NAME" = "Temporizador RVT";

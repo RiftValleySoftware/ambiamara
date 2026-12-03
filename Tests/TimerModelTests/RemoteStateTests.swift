@@ -94,6 +94,7 @@ final class RemoteStateTests: XCTestCase {
         let decoder = PropertyListDecoder()
         // Older live messages and complication records omit the duration of subsequent timers.
         let legacy = try decoder.decode(Remote.Snapshot.self, from: encoder.encode(paused))
+        XCTAssertNil(legacy.hostScreen)
         XCTAssertNil(legacy.followingDuration)
         XCTAssertNil(legacy.complicationAlarmAtDeadline)
         XCTAssertEqual(legacy.displayRemaining(at: deadline), 47)
@@ -116,6 +117,21 @@ final class RemoteStateTests: XCTestCase {
     private func pauseRequest(for host: Remote.Host) -> [String: Any] {
         ["session": host.session, "revision": host.revision, "command": "pause",
          "expires": deadline.addingTimeInterval(3).timeIntervalSince1970]
+    }
+
+    func testChangingScreensPublishesAnOtherwiseIdenticalReadyTimer() throws {
+        var host = Remote.Host()
+        var state = sample(phase: .ready, commands: [.start])
+        for screen: Remote.HostScreen in [.groupEditor, .timerEditor, .runningTimer] {
+            state.hostScreen = screen
+            let received = try PropertyListDecoder().decode(Remote.Snapshot.self, from: PropertyListEncoder().encode(state))
+            XCTAssertEqual(received.hostScreen, screen)
+            let previousRevision = host.revision
+            host.update(received)
+            XCTAssertEqual(host.revision, previousRevision + 1)
+            host.update(received)
+            XCTAssertEqual(host.revision, previousRevision + 1)
+        }
     }
 
     func testGroupRewindRequiresAnAdvertisedCapabilityAndCurrentRevision() throws {

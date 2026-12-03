@@ -268,6 +268,8 @@ Tap the gear for software credits and licenses.";
 // Opens the chooser for the device running the timer.
 "SLUG-TIMER-DEVICE" = "Timer device";
 "SLUG-WATCH-SELECT-GROUP" = "Select Group";
+"SLUG-WATCH-GROUP-EDITOR" = "Group Editor";
+"SLUG-WATCH-TIMER-EDITOR" = "Timer Editor";
 "SLUG-ACC-WATCH-GROUP" = "Group %1$d. Timer count: %2$d.";
 "SLUG-WATCH-DEVICES-TITLE" = "Devices";
 "SLUG-WATCH-COMPLICATION-NAME" = "Rift Valley Timer";
