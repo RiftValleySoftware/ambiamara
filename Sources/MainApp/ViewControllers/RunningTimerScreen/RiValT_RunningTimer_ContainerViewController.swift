@@ -450,15 +450,15 @@ extension RiValT_RunningTimer_ContainerViewController {
             self.controlToolbar?.items?.forEach { $0.hidesSharedBackground = true }
         }
         self.pausedLabel?.text = self.pausedLabel?.text?.localizedVariant
-        if let tapper = self.singleTapGestureRecognizer,
-           let leftSwipe = self.leftSwipeGestureRecognizer,
-           let rightSwipe = self.rightSwipeGestureRecognizer,
-           let doubleTapper = self.doubleTapGestureRecognizer,
-           let longo = self.dragValueLongPressGestureRecognizer {
-            tapper.require(toFail: doubleTapper)
-            leftSwipe.require(toFail: tapper)
-            rightSwipe.require(toFail: tapper)
-            longo.require(toFail: tapper)
+        if let doubleTap = self.doubleTapGestureRecognizer {
+            // Let a double tap finish before either play/pause or scrubbing can change the timer.
+            self.singleTapGestureRecognizer?.require(toFail: doubleTap)
+            self.dragValueLongPressGestureRecognizer?.require(toFail: doubleTap)
+        }
+        if let singleTap = self.singleTapGestureRecognizer {
+            self.leftSwipeGestureRecognizer?.require(toFail: singleTap)
+            self.rightSwipeGestureRecognizer?.require(toFail: singleTap)
+            self.dragValueLongPressGestureRecognizer?.require(toFail: singleTap)
         }
         
         self.configureAccessibleTimerControls()

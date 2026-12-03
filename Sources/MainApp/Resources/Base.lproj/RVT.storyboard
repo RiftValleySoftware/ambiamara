@@ -1152,7 +1152,7 @@
                         <action selector="rightSwipeReceived:" destination="qbu-HZ-ecF" id="Mtc-wf-KFO"/>
                     </connections>
                 </swipeGestureRecognizer>
-                <pongPressGestureRecognizer allowableMovement="10" minimumPressDuration="0.10000000000000001" id="lly-tv-1hr">
+                <pongPressGestureRecognizer allowableMovement="10" minimumPressDuration="0.5" id="lly-tv-1hr">
                     <connections>
                         <action selector="longPressGestureDetected:" destination="qbu-HZ-ecF" id="0Zv-tS-XTY"/>
                     </connections>
