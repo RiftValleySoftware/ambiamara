@@ -63,13 +63,15 @@ final class RiValT_ObservableModel: ObservableObject {
         self.updateHaptics()
     }
 
-    /// Plays a tick for a visible countdown second while the host timer is running.
-    func playCountdownTick(for displayed: Snapshot) {
+    /// Reserves a haptic for the displayed second if the timer is running and the previous haptic has had time to finish.
+    func reserveCountdownTick(for displayed: Snapshot) -> Bool {
         guard self.isActive, !self.isSendingCommand, let current = self.snapshot,
               current.stamp == displayed.stamp, current.phase.isCounting,
-              let deadline = current.deadline, deadline > .now else { return }
-        if let lastHapticAt, ContinuousClock.now - lastHapticAt < .milliseconds(500) { return }
-        self.playHaptic(.directionDown)
+              let deadline = current.deadline, deadline > .now else { return false }
+        let now = ContinuousClock.now
+        if let lastHapticAt, now - lastHapticAt < .milliseconds(500) { return false }
+        self.lastHapticAt = now
+        return true
     }
 
     /// Records feedback so the next countdown tick can leave room for phase haptics.

@@ -143,6 +143,7 @@ struct RiValT_Watch_App_MainContentView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .allowsHitTesting(false)
             Spacer(minLength: 0)
             Label(updating ? watchText("SLUG-SYNCING") : phase.title,
                   systemImage: updating ? "arrow.triangle.2.circlepath" : phase.symbol)
@@ -150,12 +151,14 @@ struct RiValT_Watch_App_MainContentView: View {
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .allowsHitTesting(false)
             Text(verbatim: RiValT_ComplicationState.clockText(seconds))
                 .font(.system(size: 65, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.36)
                 .accessibilityLabel(Duration.seconds(seconds).formatted(.units(width: .wide)))
+                .allowsHitTesting(false)
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 if let primary {
@@ -173,7 +176,7 @@ struct RiValT_Watch_App_MainContentView: View {
                     .accessibilityLabel(primary.spokenLabel)
                     .accessibilityValue(self.model.isSendingCommand ? watchText("SLUG-SYNCING") : "")
                     .accessibilityHint(primary.spokenHint)
-                    .disabled(self.model.isSendingCommand || awaitingHost)
+                    .disabled(updating)
                 }
                 Button {
                     self.sheet = .controls
@@ -190,10 +193,19 @@ struct RiValT_Watch_App_MainContentView: View {
                 .frame(maxWidth: primary == nil ? .infinity : 44)
             }
         }
-        .onChange(of: seconds) { previous, current in
-            if current == previous - 1, !updating {
-                self.model.playCountdownTick(for: snapshot)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if let primary, !updating {
+                // The visible buttons handle their own taps ahead of this background.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { self.model.send(primary, for: snapshot) }
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
             }
+        }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.8), trigger: seconds) { previous, current in
+            current == previous - 1 && !updating && self.model.reserveCountdownTick(for: snapshot)
         }
         .task(id: awaitingHost) {
             if awaitingHost { self.model.refresh() }
@@ -279,7 +291,8 @@ private struct TimerScreenGestures: ViewModifier {
         let canRewind = !isAlarm && snapshot?.supports(.rewindGroup) == true
         return content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            // A content shape on the frame would cut off timer taps in the safe-area margins.
+            .background { Color.clear.contentShape(Rectangle()).ignoresSafeArea() }
             .highPriorityGesture(TapGesture(count: 2).onEnded {
                 if let snapshot { model.send(.rewindGroup, for: snapshot) }
             }, including: canRewind ? .all : .subviews)
