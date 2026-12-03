@@ -224,7 +224,7 @@ struct RiValT_Watch_App_MainContentView: View {
                     .accessibilityHidden(true)
             }
         }
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.8), trigger: seconds) { previous, current in
+        .sensoryFeedback(.impact(flexibility: .rigid, intensity: 1.0), trigger: seconds) { previous, current in
             current == previous - 1 && !updating && self.model.reserveCountdownTick(for: snapshot)
         }
         .task(id: awaitingHost) {

@@ -1202,18 +1202,14 @@ extension RiValT_RunningTimer_ContainerViewController {
     
     /* ############################################################## */
     /**
-     Called when the user taps on the screen twice.
+     Stops the timer and returns to the previous screen in either toolbar or gesture mode.
      
      - parameter: Ignored.
      */
     @IBAction func doubleTapReceived(_: Any) {
         self._alarmTimer?.isRunning = false
         self._soundPlayer.stop()
-        if !RiValT_Settings().displayToolbar {
-            self.stopHit()
-        } else if RiValT_Settings().autoHideToolbar {
-            self.showToolbar()
-        }
+        self.stopHit()
     }
     
     /* ############################################################## */

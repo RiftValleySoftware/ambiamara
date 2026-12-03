@@ -104,38 +104,55 @@ class RiValT_RunningTimer_Numerical_ViewController: RiValT_RunningTimer_Base_Vie
     @IBOutlet weak var hexGridView: RiValT_HexGridView?
 }
 
-/// Draws the fluorescent display's mesh at the resolution of its current window.
-final class RiValT_HexGridView: UIView {
-    override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext(), !bounds.isEmpty else { return }
-
-        let portraitPhone = traitCollection.userInterfaceIdiom == .phone && bounds.height > bounds.width
-        let density: CGFloat = portraitPhone ? 50 : 40
-        let pixel = 1 / contentScaleFactor
-        let radius = max(pixel, bounds.height / (2 * density))
-        let width = radius * CGFloat(3).squareRoot()
-        let rowSpacing = 1.5 * radius
-
-        context.setStrokeColor(UIColor.gray.withAlphaComponent(0.8).cgColor)
-        context.setLineWidth(pixel)
-
-        // Each cell supplies its two upper edges and its right edge. Neighboring cells complete the outline.
-        let firstRow = Int(floor(rect.minY / rowSpacing)) - 1
-        let lastRow = Int(ceil(rect.maxY / rowSpacing))
-        for row in firstRow...lastRow {
-            let y = CGFloat(row) * rowSpacing
-            let offset = row.isMultiple(of: 2) ? 0 : width / 2
-            let firstColumn = Int(floor((rect.minX - offset) / width)) - 1
-            let lastColumn = Int(ceil((rect.maxX - offset) / width))
-            for column in firstColumn...lastColumn {
-                let x = CGFloat(column) * width + offset
-                context.move(to: CGPoint(x: x, y: y + radius / 2))
-                context.addLine(to: CGPoint(x: x + width / 2, y: y))
-                context.addLine(to: CGPoint(x: x + width, y: y + radius / 2))
-                context.addLine(to: CGPoint(x: x + width, y: y + rowSpacing))
-            }
+/// Tiles a small transparent image over the digits at the resolution of the current display.
+final class RiValT_HexGridView: UIImageView {
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        registerForTraitChanges([UITraitDisplayScale.self]) { (view: RiValT_HexGridView, _) in
+            view.updateTile()
         }
-        context.strokePath()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateTile()
+    }
+
+    private func updateTile() {
+        let scale = traitCollection.displayScale
+        guard window != nil, scale > 0, image?.scale != scale else { return }
+
+        // The original iPhone 18 Pro landscape grid fit 40 hexagon diameters in 402 points.
+        let radius: CGFloat = 402 / (2 * 40)
+        let columns = 10
+        let rows = 8  // An even number repeats the stagger at the tile boundary.
+        let tileWidth = (CGFloat(columns) * radius * CGFloat(3).squareRoot() * scale).rounded() / scale
+        let tileHeight = (CGFloat(rows) * 1.5 * radius * scale).rounded() / scale
+        let size = CGSize(width: tileWidth, height: tileHeight)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.preferredRange = .standard
+        image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            let context = renderer.cgContext
+            context.setStrokeColor(UIColor.gray.withAlphaComponent(0.8).cgColor)
+            context.setLineWidth(1 / scale)
+
+            // Fit whole repeats to the pixel-aligned tile and include strokes crossing its edges.
+            let width = size.width / CGFloat(columns)
+            let rowSpacing = size.height / CGFloat(rows)
+            for row in -1...rows {
+                let y = CGFloat(row) * rowSpacing
+                let offset = row.isMultiple(of: 2) ? 0 : width / 2
+                for column in -1...columns {
+                    let x = CGFloat(column) * width + offset
+                    context.move(to: CGPoint(x: x, y: y + rowSpacing / 3))
+                    context.addLine(to: CGPoint(x: x + width / 2, y: y))
+                    context.addLine(to: CGPoint(x: x + width, y: y + rowSpacing / 3))
+                    context.addLine(to: CGPoint(x: x + width, y: y + rowSpacing))
+                }
+            }
+            context.strokePath()
+        }.resizableImage(withCapInsets: .zero, resizingMode: .tile)
     }
 }
 
