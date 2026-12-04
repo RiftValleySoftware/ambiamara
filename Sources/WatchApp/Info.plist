@@ -14,5 +14,7 @@
 	</array>
 	<key>UIDesignRequiresCompatibility</key>
 	<true/>
+	<key>LSApplicationCategory</key>
+	<string>Utility</string>
 </dict>
 </plist>
