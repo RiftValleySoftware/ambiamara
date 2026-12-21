@@ -1,6 +1,6 @@
 # ``RVT``
 
-Develop RVT, a grouped countdown timer for iPhone and iPad.
+Develop RVT, a grouped countdown timer for iPhone, iPad, and Mac.
 
 @Metadata {
     @DisplayName("RVT")
@@ -10,7 +10,7 @@ Develop RVT, a grouped countdown timer for iPhone and iPad.
 
 ![RVT app icon](icon.png)
 
-The UIKit app runs on iOS and iPadOS 17 or later. It owns the timer engine, timer groups, alarms, and saved preferences. RVT Remote extends its controls to Apple Watch, and the embedded WidgetKit complication displays countdown state on the watch face. Both Watch targets require watchOS 10 or later.
+The UIKit app runs on iOS and iPadOS 17 or later and on Mac through Mac Catalyst. It owns the timer engine, timer groups, alarms, and saved preferences. RVT Remote extends its controls to Apple Watch, and the embedded WidgetKit complication displays countdown state on the watch face. Both Watch targets require watchOS 10 or later.
 
 Use the guides below to trace a countdown, follow a remote command, or work with the portable backup format. In Xcode, the **RVT**, **WatchApp**, and **WatchComplications** schemes correspond to the three app targets.
 

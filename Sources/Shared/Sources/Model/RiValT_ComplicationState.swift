@@ -30,7 +30,7 @@ enum RiValT_ComplicationState {
         let snapshot: RiValT_RemoteState.Snapshot
         /// The host timestamp used to reject out-of-order samples.
         let updatedAt: Date
-        /// The phone or iPad source that supplied the sample.
+        /// The timer device that supplied the sample.
         let source: String
         /// Watch-local time of the host sample that last renewed the installed countdown timeline.
         var confirmedAt: Date?

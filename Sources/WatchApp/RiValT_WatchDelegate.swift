@@ -21,7 +21,7 @@
 import Foundation
 import WatchConnectivity
 
-/// The iPhone or iPad owns the timer. A Watch sends explicit, expiring commands against a state it has seen.
+/// The host owns the timer. A Watch sends explicit, expiring commands against a state it has seen.
 @MainActor
 final class RiValT_WatchDelegate: NSObject {
     /// The timer and control sample exchanged with the Watch.
@@ -33,8 +33,8 @@ final class RiValT_WatchDelegate: NSObject {
 
     /// The shared WatchConnectivity session when supported by the device.
     private var session: WCSession? { WCSession.isSupported() ? .default : nil }
-    /// The Bluetooth link used for a nearby iPad.
-    private let padLink = RiValT_BluetoothRemote.shared
+    /// The Bluetooth link used for a nearby iPad or Mac.
+    private let bluetooth = RiValT_BluetoothRemote.shared
 
     /// Notifies the Watch model when the snapshot, connection, or command status changes.
     var updateHandler: (() -> Void)?
@@ -54,7 +54,7 @@ final class RiValT_WatchDelegate: NSObject {
     private var activatingSession = false
     /// Whether the Watch is waiting for the first live sample or the phone session to activate.
     var isConnecting: Bool {
-        !canReachHost && !connectionFailed && (pendingID != nil || (!padLink.usesIPad && activatingSession))
+        !canReachHost && !connectionFailed && (pendingID != nil || (!bluetooth.usesBluetooth && activatingSession))
     }
     /// Whether a control command is waiting to be sent or acknowledged.
     private(set) var isUpdateInProgress = false
@@ -102,11 +102,13 @@ final class RiValT_WatchDelegate: NSObject {
         if activate { self.activate() }
     }
 
-    /// Installs the transport callbacks and activates WatchConnectivity and the iPad Bluetooth link.
+    /// Installs the transport callbacks and activates WatchConnectivity and the Bluetooth link.
     func activate() {
-        padLink.onConnectionChange = { [weak self] in self?.connectionChanged() }
-        padLink.onChange = { [weak self] in self?.refresh() }
-        padLink.activate()
+        // Select the saved host before the first reply, even if the link is already connected.
+        RiValT_ComplicationState.selectSource(complicationSource)
+        bluetooth.onConnectionChange = { [weak self] in self?.connectionChanged() }
+        bluetooth.onChange = { [weak self] in self?.refresh() }
+        bluetooth.activate()
         session?.delegate = self
         activatingSession = session?.activationState == .notActivated
         session?.activate()
@@ -123,7 +125,7 @@ extension RiValT_WatchDelegate {
 
     /// Whether the currently selected transport can send an interactive request.
     private var linkIsReachable: Bool {
-        if padLink.usesIPad { return padLink.isConnected }
+        if bluetooth.usesBluetooth { return bluetooth.isConnected }
         guard let session else { return false }
         return session.activationState == .activated && session.isReachable
     }
@@ -132,7 +134,7 @@ extension RiValT_WatchDelegate {
     func setWatchActive(_ value: Bool) {
         guard active != value else { return }
         active = value
-        if padLink.usesIPad {
+        if bluetooth.usesBluetooth {
             if active {
                 canReachHost = false
                 updateHandler?()
@@ -147,9 +149,9 @@ extension RiValT_WatchDelegate {
         connectionChanged()
     }
 
-    /// The persisted complication source key for the selected phone or iPad.
+    /// The persisted complication source key for the selected timer device.
     private var complicationSource: String {
-        padLink.usesIPad ? "ipad-\(padLink.selectedDeviceID?.uuidString ?? "unknown")" : "phone"
+        bluetooth.usesBluetooth ? bluetooth.selectedDeviceKind.complicationSource(id: bluetooth.selectedDeviceID) : "phone"
     }
 
     /// Whether the activated phone session has lost interactive reachability.
@@ -168,9 +170,9 @@ extension RiValT_WatchDelegate {
         complicationRewind = nil
     }
 
-    /// Rewinds immediately for iPad loss and delays a phone rewind to allow a transition to the watch face.
+    /// Rewinds immediately for Bluetooth loss and delays a phone rewind to allow a transition to the watch face.
     private func handleComplicationConnectionLoss() {
-        if padLink.usesIPad {
+        if bluetooth.usesBluetooth {
             rewindComplication()
             return
         }
@@ -180,7 +182,7 @@ extension RiValT_WatchDelegate {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.complicationRewind = nil
-            guard self.active, !self.padLink.usesIPad,
+            guard self.active, !self.bluetooth.usesBluetooth,
                   self.phoneIsUnreachable || self.connectionFailed else { return }
             RiValT_ComplicationState.rewind(source: "phone", at: clockAtDisconnect.hostDate(forLocalDate: Date()))
         }
@@ -191,9 +193,9 @@ extension RiValT_WatchDelegate {
     /// Resets interactive state, selects the complication source, and refreshes the chosen host when possible.
     private func connectionChanged() {
         RiValT_ComplicationState.selectSource(complicationSource)
-        if padLink.usesIPad {
+        if bluetooth.usesBluetooth {
             cancelComplicationRewind()
-            if !padLink.isConnected { rewindComplication() }
+            if !bluetooth.isConnected { rewindComplication() }
         } else if active && phoneIsUnreachable {
             handleComplicationConnectionLoss()
         } else {
@@ -222,12 +224,12 @@ extension RiValT_WatchDelegate {
         updateHandler?()
     }
 
-    /// An explicit retry may reactivate a failed session or retry the selected iPad's approval.
+    /// An explicit retry may reactivate a failed session or retry the selected host's approval.
     func reconnect() {
         guard active else { return }
         connectionFailed = false
-        if padLink.usesIPad {
-            padLink.retryConnection()
+        if bluetooth.usesBluetooth {
+            bluetooth.retryConnection()
         } else if let session, session.activationState == .notActivated && !activatingSession {
             activatingSession = true
             session.activate()
@@ -236,9 +238,9 @@ extension RiValT_WatchDelegate {
         refresh()
     }
 
-    /// Refreshes from a reachable host, including when an iPad change indication wakes the Watch app.
+    /// Refreshes from a reachable host, including when a Bluetooth change indication wakes the Watch app.
     func refresh() {
-        guard active || padLink.usesIPad, linkIsReachable else { return }
+        guard active || bluetooth.usesBluetooth, linkIsReachable else { return }
         guard pendingID == nil else {
             needsRefresh = true
             return
@@ -252,7 +254,7 @@ extension RiValT_WatchDelegate {
               let hostSession, snapshot?.supports(command: command) == true else { return }
         let tapped = Date()
         pendingPauseRemaining = command == .timer(.pause) ? snapshot?.displayRemaining(at: tapped) : nil
-        if pendingID != nil, padLink.usesIPad {
+        if pendingID != nil, bluetooth.usesBluetooth {
             waitingForPoll = PendingCommand(command: command, session: hostSession, revision: revision, tapped: tapped)
             commandRejected = false
             isUpdateInProgress = true
@@ -292,8 +294,8 @@ extension RiValT_WatchDelegate {
                 self?.received(reply, id: id, sent: sent, at: received, wasCommand: command != nil)
             }
         }
-        if padLink.usesIPad {
-            padLink.request(packet, reply: response, failure: failure)
+        if bluetooth.usesBluetooth {
+            bluetooth.request(packet, reply: response, failure: failure)
         } else {
             session?.sendMessage(packet, replyHandler: response, errorHandler: { _ in failure() })
         }
@@ -317,7 +319,7 @@ extension RiValT_WatchDelegate {
     /// Validates the host reply, updates the clock and timer snapshot, and reconciles any queued command.
     private func received(_ reply: [String: Any], id: String, sent: Date, at received: Date, wasCommand: Bool) {
         guard pendingID == id else { return }
-        guard active || padLink.usesIPad, linkIsReachable, reply["version"] as? Int == 1,
+        guard active || bluetooth.usesBluetooth, linkIsReachable, reply["version"] as? Int == 1,
               reply["request"] as? String == id, let session = reply["session"] as? String,
               let updatedRevision = reply["revision"] as? Int,
               let receivedAtHost = reply["hostReceived"] as? TimeInterval,
@@ -385,13 +387,13 @@ extension RiValT_WatchDelegate {
 
     /// Persists the latest buffered phone sample while the Watch still has background execution time.
     func storeLatestComplicationContext() {
-        guard !padLink.usesIPad, let session, session.activationState == .activated else { return }
+        guard !bluetooth.usesBluetooth, let session, session.activationState == .activated else { return }
         receiveComplicationUpdate(session.receivedApplicationContext)
     }
 
     /// Background data is for the face only; it never enables remote controls or establishes reachability.
     private func receiveComplicationUpdate(_ payload: [String: Any]) {
-        guard !padLink.usesIPad,
+        guard !bluetooth.usesBluetooth,
               let data = payload["complicationState"] as? Data,
               let timestamp = payload["complicationUpdatedAt"] as? TimeInterval,
               var state = try? PropertyListDecoder().decode(Snapshot.self, from: data)
@@ -417,7 +419,7 @@ extension RiValT_WatchDelegate: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async {
             self.activatingSession = false
-            if !self.padLink.usesIPad {
+            if !self.bluetooth.usesBluetooth {
                 self.connectionChanged()
                 if error != nil {
                     self.connectionFailed = true
@@ -432,7 +434,7 @@ extension RiValT_WatchDelegate: WCSessionDelegate {
     /// Reevaluates the Watch's selected connection after a reachability change.
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
-            if !self.padLink.usesIPad { self.connectionChanged() }
+            if !self.bluetooth.usesBluetooth { self.connectionChanged() }
         }
     }
 
@@ -451,7 +453,7 @@ extension RiValT_WatchDelegate: WCSessionDelegate {
         if message["complicationState"] != nil { enqueueComplicationUpdate(message) }
         guard message["changed"] as? Bool == true else { return }
         DispatchQueue.main.async {
-            if !self.padLink.usesIPad { self.refresh() }
+            if !self.bluetooth.usesBluetooth { self.refresh() }
         }
     }
 }

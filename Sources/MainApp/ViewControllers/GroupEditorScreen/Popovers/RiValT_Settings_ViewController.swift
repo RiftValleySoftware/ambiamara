@@ -167,7 +167,7 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
             self.autoHideStackView?.isHidden = !RiValT_Settings().displayToolbar
         }
         
-        if UIDevice.current.userInterfaceIdiom == .pad, !ProcessInfo.processInfo.isMacCatalystApp {
+        if RiValT_BluetoothRemote.isSupported {
             addWatchRemoteSetting()
         }
         if let stack = self.showAboutScreenButton?.superview as? UIStackView {
@@ -193,7 +193,7 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
     /// Keeps the subscription that updates the Watch Remote status label while settings are open.
     private var watchStatusObserver: AnyCancellable?
 
-    /// On iPad, turning on the remote makes this host discoverable by its short Bluetooth name.
+    /// Turning on the remote makes this host discoverable by its short Bluetooth name.
     private func addWatchRemoteSetting() {
         guard let about = showAboutScreenButton, let stack = about.superview as? UIStackView,
               let index = stack.arrangedSubviews.firstIndex(of: about) else { return }
@@ -201,7 +201,6 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
         let checkbox = RVS_Checkbox(frame: .zero)
         checkbox.tintColor = .accent
         checkbox.isOn = remote.isEnabled
-        checkbox.accessibilityLabel = "SLUG-ACC-WATCH-REMOTE-LABEL".localizedVariant
         checkbox.addAction(UIAction { [weak checkbox] _ in
             if let checkbox { remote.setEnabled(checkbox.isOn) }
         }, for: .valueChanged)
@@ -222,7 +221,9 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
         let hint = "SLUG-ACC-WATCH-REMOTE-HINT".localizedVariant
         watchStatusObserver = remote.$hostingIssue.combineLatest(remote.$connectedWatchName).sink { [weak self, weak label, weak checkbox] issue, watchName in
             let status = issue ?? watchName
-            label?.setTitle(status ?? "SLUG-WATCH-REMOTE".localizedVariant, for: .normal)
+            let name = remote.isEnabled ? " (\(remote.hostName))" : ""
+            label?.setTitle(status ?? "SLUG-WATCH-REMOTE".localizedVariant + name, for: .normal)
+            checkbox?.accessibilityLabel = "SLUG-ACC-WATCH-REMOTE-LABEL".localizedVariant + name
             checkbox?.accessibilityHint = status.map { "\(hint) \($0)" } ?? hint
             self?.view.setNeedsLayout()
         }

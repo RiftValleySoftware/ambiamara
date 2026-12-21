@@ -6,11 +6,36 @@
 import CoreBluetooth
 import Foundation
 
-/// The encrypted Bluetooth channel identifiers and message framing shared by iPad and Watch.
+/// The encrypted Bluetooth channel identifiers and message framing shared by iPad, Mac and Watch.
 enum RiValT_BluetoothRemotePacket {
-    /// The Bluetooth service UUID advertised by RVT on iPad.
-    static let serviceID = CBUUID(string: "0250A104-0738-42F6-BF10-847791B599CA")
-    /// The characteristic UUID for writes from the Watch and indications from the iPad.
+    /// A distinct advertised service identifies the host even if Bluetooth omits its local name.
+    enum HostKind: String, CaseIterable {
+        case iPad = "ipad"
+        case mac
+
+        var serviceID: CBUUID {
+            switch self {
+            case .iPad: return CBUUID(string: "0250A104-0738-42F6-BF10-847791B599CA")
+            case .mac: return CBUUID(string: "B93BDB2F-028C-4325-8CC0-C0E2FCCBBAEF")
+            }
+        }
+
+        static let services = allCases.map(\.serviceID)
+
+        /// The advertised name can be omitted or replaced by the system.
+        static func advertised(in data: [String: Any]) -> Self? {
+            let ids = (data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? [])
+                + (data[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? [])
+            return allCases.first { ids.contains($0.serviceID) }
+        }
+
+        /// Existing iPad selections and complication samples predate the host kind.
+        func complicationSource(id: UUID?) -> String {
+            "\(rawValue)-\(id?.uuidString ?? "unknown")"
+        }
+    }
+
+    /// The characteristic UUID for writes from the Watch and indications from the host.
     static let channelID = CBUUID(string: "5585507D-1321-41A2-944C-78BFC934D4FD")
     /// The byte at the start of a packet fragment or a stand-alone control indication.
     enum Code: UInt8 {
@@ -24,7 +49,7 @@ enum RiValT_BluetoothRemotePacket {
         case whole
         /// A hint that the Watch should request a new timer snapshot.
         case changed
-        /// A pairing code the wearer can compare with the iPad's prompt.
+        /// A pairing code the wearer can compare with the host's prompt.
         case authorization
         /// Confirmation that the Watch can use the request channel.
         case ready

@@ -1,1 +1,2 @@
 "CFBundleDisplayName" = "RVT Chrono";
+"NSBluetoothAlwaysUsageDescription" = "RVT utilise le Bluetooth pour afficher et commander le minuteur sur un iPad ou un Mac à proximité.";

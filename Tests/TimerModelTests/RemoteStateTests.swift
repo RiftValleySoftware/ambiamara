@@ -2,6 +2,7 @@
  © Copyright 2026, The Great Rift Valley Software Company. All rights reserved.
  */
 
+import CoreBluetooth
 import XCTest
 
 final class RemoteStateTests: XCTestCase {
@@ -13,6 +14,43 @@ final class RemoteStateTests: XCTestCase {
                         deadline: Date? = nil, commands: [Remote.TimerOperation] = [.pause, .stop]) -> Remote.Snapshot {
         Remote.Snapshot(timerID: id ?? timerID, groupNumber: 1, timerNumber: 1, groupSize: 3,
                         phase: phase, remaining: remaining, deadline: deadline, warning: 8, final: 3, commands: commands)
+    }
+
+    func testCatalystKeepsTheRemoteAvailableWhenAnotherAppHasFocus() {
+        XCTAssertTrue(Remote.isAvailable(in: .foregroundActive, isMacCatalyst: true))
+        XCTAssertTrue(Remote.isAvailable(in: .foregroundInactive, isMacCatalyst: true))
+        XCTAssertTrue(Remote.isAvailable(in: .background, isMacCatalyst: true))
+        XCTAssertTrue(Remote.isAvailable(in: .background, forComplication: true, isMacCatalyst: true))
+        XCTAssertFalse(Remote.isAvailable(in: .unattached, isMacCatalyst: true))
+        XCTAssertFalse(Remote.isAvailable(in: nil, isMacCatalyst: true))
+    }
+
+    func testMobileRemoteStillRequiresAnActiveSceneForCommands() {
+        XCTAssertTrue(Remote.isAvailable(in: .foregroundActive, isMacCatalyst: false))
+        XCTAssertFalse(Remote.isAvailable(in: .foregroundInactive, isMacCatalyst: false))
+        XCTAssertFalse(Remote.isAvailable(in: .background, isMacCatalyst: false))
+        XCTAssertTrue(Remote.isAvailable(in: .foregroundInactive, forComplication: true, isMacCatalyst: false))
+        XCTAssertFalse(Remote.isAvailable(in: .background, forComplication: true, isMacCatalyst: false))
+    }
+
+    func testWatchIdentifiesMacAndLegacyIPadByServiceWithoutRelyingOnNames() {
+        typealias Kind = RiValT_BluetoothRemotePacket.HostKind
+        let legacyService = CBUUID(string: "0250A104-0738-42F6-BF10-847791B599CA")
+        XCTAssertTrue(Kind.services.contains(legacyService))
+        XCTAssertTrue(Kind.services.contains(Kind.mac.serviceID))
+        XCTAssertEqual(Kind.advertised(in: [CBAdvertisementDataServiceUUIDsKey: [legacyService],
+                                           CBAdvertisementDataLocalNameKey: "Mac-ABCD"]), .iPad)
+        XCTAssertEqual(Kind.advertised(in: [CBAdvertisementDataServiceUUIDsKey: [Kind.mac.serviceID]]), .mac)
+        XCTAssertEqual(Kind.advertised(in: [CBAdvertisementDataOverflowServiceUUIDsKey: [Kind.mac.serviceID]]), .mac)
+        XCTAssertNil(Kind.advertised(in: [CBAdvertisementDataLocalNameKey: "Mac-ABCD"]))
+    }
+
+    func testComplicationSourcesStaySeparateWhenSwitchingBetweenMacAndIPad() {
+        typealias Kind = RiValT_BluetoothRemotePacket.HostKind
+        let id = UUID()
+        XCTAssertEqual(Kind.iPad.complicationSource(id: nil), "ipad-unknown")
+        XCTAssertEqual(Kind.iPad.complicationSource(id: id), "ipad-\(id.uuidString)")
+        XCTAssertEqual(Kind.mac.complicationSource(id: id), "mac-\(id.uuidString)")
     }
 
     func testDelayedSnapshotMatchesHostSecondAndThresholds() {

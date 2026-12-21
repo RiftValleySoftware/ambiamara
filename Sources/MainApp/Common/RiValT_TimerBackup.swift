@@ -35,7 +35,7 @@ struct RiValT_TimerBackup: Codable {
         let oneTapEditing: Bool
         /// Whether the running display counts down the selected timer and the timers that follow it.
         let combineTimers: Bool
-        /// Only iPad backups include this switch. Pairing and device identifiers stay local.
+        /// Only iPad and Mac backups include this switch. Pairing and device identifiers stay local.
         var watchRemoteEnabled: Bool?
     }
 

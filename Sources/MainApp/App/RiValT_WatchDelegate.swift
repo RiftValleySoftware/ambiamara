@@ -21,7 +21,7 @@
 import Foundation
 import WatchConnectivity
 
-/// The iPhone or iPad owns the timer. A Watch sends explicit, expiring commands against a state it has seen.
+/// The host owns the timer. A Watch sends explicit, expiring commands against a state it has seen.
 @MainActor
 final class RiValT_WatchDelegate: NSObject {
     /// The timer and control sample exchanged with the Watch.
@@ -33,8 +33,8 @@ final class RiValT_WatchDelegate: NSObject {
 
     /// The shared WatchConnectivity session when supported by the device.
     private var session: WCSession? { WCSession.isSupported() ? .default : nil }
-    /// The Bluetooth link used for a nearby iPad.
-    private let padLink = RiValT_BluetoothRemote.shared
+    /// The Bluetooth link used for a nearby iPad or Mac.
+    private let bluetooth = RiValT_BluetoothRemote.shared
 
     /// The host's authoritative model of timer groups and presets.
     let timerModel = TimerModel()
@@ -65,13 +65,13 @@ final class RiValT_WatchDelegate: NSObject {
         if activate { self.activate() }
     }
 
-    /// Installs the transport callbacks and activates WatchConnectivity and the iPad Bluetooth link.
+    /// Installs the transport callbacks and activates WatchConnectivity and the Bluetooth link.
     func activate() {
-        padLink.onRequest = { [weak self] message, reply in
+        bluetooth.onRequest = { [weak self] message, reply in
             guard let self else { reply([:]); return }
             self.answer(message, reply: reply)
         }
-        padLink.activate()
+        bluetooth.activate()
         session?.delegate = self
         session?.activate()
     }
@@ -94,11 +94,11 @@ extension RiValT_WatchDelegate {
         let session = self.session
         let watchIsReachable = session?.activationState == .activated && session?.isReachable == true
         var message = publishComplicationSnapshot() ?? [:]
-        if watchIsReachable || padLink.hasRemoteSubscriber, let state = capture(),
+        if watchIsReachable || bluetooth.hasRemoteSubscriber, let state = capture(),
            lastNotifiedRevision != host.revision || lastNotifiedPhase != state.phase {
             lastNotifiedRevision = host.revision
             lastNotifiedPhase = state.phase
-            padLink.notifyChange()
+            bluetooth.notifyChange()
             message["changed"] = true
         }
         if watchIsReachable, !message.isEmpty {

@@ -218,9 +218,9 @@ class RiValT_Settings: RVS_PersistentPrefs {
 
 @MainActor
 extension RiValT_Settings {
-    /// Watch Remote is an iPad setting. The host identity and Watch approval never leave the device.
+    /// Watch Remote is available on iPad and Mac. The host identity and Watch approval never leave the device.
     static var watchRemoteEnabled: Bool? {
-        guard UIDevice.current.userInterfaceIdiom == .pad, !ProcessInfo.processInfo.isMacCatalystApp else { return nil }
+        guard RiValT_BluetoothRemote.isSupported else { return nil }
         return RiValT_BluetoothRemote.shared.isEnabled
     }
 

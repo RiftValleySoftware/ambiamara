@@ -1,1 +1,2 @@
 "CFBundleDisplayName" = "RVT Remoto";
+"NSBluetoothAlwaysUsageDescription" = "O RVT usa Bluetooth para mostrar e controlar o temporizador de um iPad ou Mac por perto.";

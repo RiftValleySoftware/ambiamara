@@ -12,6 +12,7 @@
 		0B5C75C67BB94456BE174B33 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0B5C75C67BB94456BE174B36 /* PrivacyInfo.xcprivacy */; };
 		10FDEF96AC064B7FB85666E1 /* RiValT_GroupEditor_Popover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF5F90F95A441CF811ECE94 /* RiValT_GroupEditor_Popover.swift */; };
 		27ED03A683344720948D1590 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 27ED03A583344720948D1590 /* Settings.bundle */; };
+		2B48502F870E4664935C379D /* RVTBackup.png in Resources */ = {isa = PBXBuildFile; fileRef = 4C5C059FC37D440AA59B1C44 /* RVTBackup.png */; };
 		314833AFC1DE417793A4BA4A /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
 		3C3ABCA82C464F488C5610FE /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
 		53C803D74B6A4A0A994D2CB2 /* Watch_Complications.docc in Sources */ = {isa = PBXBuildFile; fileRef = 53C803D74B6A4A0A994D2CB1 /* Watch_Complications.docc */; };
@@ -20,7 +21,9 @@
 		794061CA288D4E47A8447063 /* RiValT_TimerFilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C43EE98722349E6AF670BAB /* RiValT_TimerFilePicker.swift */; };
 		7971B929111F406C8576B009 /* RiValT_TimerBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28354935E7EB4BAE9B1AFE6A /* RiValT_TimerBackup.swift */; };
 		7E7E222598194DF686BE803A /* GroupColors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96BE54D438B04F9B8981F726 /* GroupColors.xcassets */; };
+		8C858ED6D4D9426D84D98C51 /* RVTGroup.png in Resources */ = {isa = PBXBuildFile; fileRef = 4EAE5FF0486B46559E3EB6FE /* RVTGroup.png */; };
 		8F6FBC4BAF7542B8838237D8 /* RiValT_BluetoothRemotePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */; };
+		924802ACB3F84719ABC1CD10 /* RiValT_BluetoothRemotePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */; };
 		942A2007CE4046D1B76E7142 /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
 		A11111111111111111111101 /* RiValT_ComplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11111111111111111111100 /* RiValT_ComplicationState.swift */; };
 		A11111111111111111111102 /* RiValT_ComplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11111111111111111111100 /* RiValT_ComplicationState.swift */; };
@@ -45,8 +48,6 @@
 		D43B97672DA2C1D10028E023 /* RiValT_SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43B97632DA2C1D10028E023 /* RiValT_SceneDelegate.swift */; };
 		D43B97682DA2C1D10028E023 /* RiValT_Base_ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43B97642DA2C1D10028E023 /* RiValT_Base_ViewController.swift */; };
 		D43B97692DA2C1D10028E023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D43B975C2DA2C1D10028E023 /* Assets.xcassets */; };
-		8C858ED6D4D9426D84D98C51 /* RVTGroup.png in Resources */ = {isa = PBXBuildFile; fileRef = 4EAE5FF0486B46559E3EB6FE /* RVTGroup.png */; };
-		2B48502F870E4664935C379D /* RVTBackup.png in Resources */ = {isa = PBXBuildFile; fileRef = 4C5C059FC37D440AA59B1C44 /* RVTBackup.png */; };
 		D43B976B2DA2C1D10028E023 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D43B975F2DA2C1D10028E023 /* LaunchScreen.storyboard */; };
 		D43B976C2DA2C1D10028E023 /* RVT.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D43B97612DA2C1D10028E023 /* RVT.storyboard */; };
 		D43B97702DA2C2D00028E023 /* RVS_Generic_Swift_Toolbox in Frameworks */ = {isa = PBXBuildFile; productRef = D43B976F2DA2C2D00028E023 /* RVS_Generic_Swift_Toolbox */; };
@@ -307,7 +308,9 @@
 		34E653B3C32745CF9A6A105A /* RiValT_BluetoothRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_BluetoothRemote.swift; sourceTree = "<group>"; };
 		3C43EE98722349E6AF670BAB /* RiValT_TimerFilePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_TimerFilePicker.swift; sourceTree = "<group>"; };
 		428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_BluetoothRemotePacket.swift; sourceTree = "<group>"; };
+		4C5C059FC37D440AA59B1C44 /* RVTBackup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RVTBackup.png; sourceTree = "<group>"; };
 		4DF5F90F95A441CF811ECE94 /* RiValT_GroupEditor_Popover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_GroupEditor_Popover.swift; sourceTree = "<group>"; };
+		4EAE5FF0486B46559E3EB6FE /* RVTGroup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RVTGroup.png; sourceTree = "<group>"; };
 		53C803D74B6A4A0A994D2CB1 /* Watch_Complications.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = Watch_Complications.docc; sourceTree = "<group>"; };
 		96BE54D438B04F9B8981F726 /* GroupColors.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = GroupColors.xcassets; sourceTree = "<group>"; };
 		A11111111111111111111100 /* RiValT_ComplicationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_ComplicationState.swift; sourceTree = "<group>"; };
@@ -340,8 +343,6 @@
 		D43B97352DA2C0F50028E023 /* RVT.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RVT.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D43B975B2DA2C1D10028E023 /* RiValT_AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiValT_AppDelegate.swift; sourceTree = "<group>"; };
 		D43B975C2DA2C1D10028E023 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		4EAE5FF0486B46559E3EB6FE /* RVTGroup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RVTGroup.png; sourceTree = "<group>"; };
-		4C5C059FC37D440AA59B1C44 /* RVTBackup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RVTBackup.png; sourceTree = "<group>"; };
 		D43B975D2DA2C1D10028E023 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D43B975E2DA2C1D10028E023 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		D43B97602DA2C1D10028E023 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/RVT.storyboard; sourceTree = "<group>"; };
@@ -1290,6 +1291,7 @@
 				D4C665D52DAE6C1800A0316D /* TimerModelTests.swift in Sources */,
 				7971B929111F406C8576B009 /* RiValT_TimerBackup.swift in Sources */,
 				D92737EBCA9C4E988DA46AC7 /* RemoteStateTests.swift in Sources */,
+				924802ACB3F84719ABC1CD10 /* RiValT_BluetoothRemotePacket.swift in Sources */,
 				942A2007CE4046D1B76E7142 /* RiValT_RemoteState.swift in Sources */,
 				A11111111111111111111108 /* RiValT_ComplicationState.swift in Sources */,
 				D4C665D72DAE6C3600A0316D /* TimerEngine.swift in Sources */,
@@ -1416,9 +1418,10 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				"ENABLE_RESOURCE_ACCESS_BLUETOOTH[sdk=macosx*]" = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"ENABLE_USER_SELECTED_FILES[sdk=macosx*]" = readwrite;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1427,7 +1430,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = RVT;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "RVT uses Bluetooth so a nearby Apple Watch can display and control the timer on this iPad.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "RVT uses Bluetooth so a nearby Apple Watch can display and control the timer on this device.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIMainStoryboardFile = RVT;
@@ -1461,9 +1464,10 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				"ENABLE_RESOURCE_ACCESS_BLUETOOTH[sdk=macosx*]" = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"ENABLE_USER_SELECTED_FILES[sdk=macosx*]" = readwrite;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1472,7 +1476,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = RVT;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "RVT uses Bluetooth so a nearby Apple Watch can display and control the timer on this iPad.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "RVT uses Bluetooth so a nearby Apple Watch can display and control the timer on this device.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIMainStoryboardFile = RVT;
@@ -1505,7 +1509,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1551,7 +1555,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1805,7 +1809,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1845,7 +1849,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1884,7 +1888,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1922,7 +1926,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3113;
+				CURRENT_PROJECT_VERSION = 3114;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;

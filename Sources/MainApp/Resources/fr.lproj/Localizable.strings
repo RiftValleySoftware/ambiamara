@@ -191,13 +191,13 @@ APPUYER LONGUEMENT : Affiche un curseur pour régler le temps restant.";
 
 Choisissez un affichage numérique, circulaire ou tricolore. Réglez le moment où l’affichage passe au jaune pour vous avertir, puis au rouge quand le temps est presque écoulé. Choisissez un son pour la fin du dernier minuteur.
 
-Utilisez RVT Chrono sur l’Apple Watch pour contrôler le minuteur sur votre iPhone jumelé ou sur un iPad à proximité. Vous pouvez aussi voir le temps restant sur le cadran de votre montre.
+Utilisez RVT Chrono sur l’Apple Watch pour contrôler le minuteur sur votre iPhone jumelé, un iPad ou un Mac à proximité. Vous pouvez aussi voir le temps restant sur le cadran de votre montre.
 
 Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Consultez notre site web pour des conseils et plus de détails.";
 "SLUG-ABOUT-PRIVACY-POLICY"                     =   "Politique de confidentialité";
 
-// The iPad setting allows one approved Apple Watch to control this device's timer.
+// The iPad and Mac setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Commande par Apple Watch";
 // Fallback for a connected Watch whose version of RVT does not report its device name.
 "SLUG-WATCH-REMOTE-CONNECTED" = "Apple Watch";
@@ -206,7 +206,7 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-WATCH-PAIR-CODE" = "Autorisez cette Apple Watch à commander votre minuteur si elle affiche le code %@.";
 "SLUG-WATCH-PAIR-DENY" = "Refuser";
 "SLUG-WATCH-PAIR-ALLOW" = "Autoriser";
-// Shown alongside the iPad's Watch Remote switch if Bluetooth needs attention.
+// Shown alongside the Watch Remote switch if Bluetooth needs attention.
 "SLUG-WATCH-REMOTE-PERMISSION" = "Autorisez le Bluetooth dans Réglages";
 "SLUG-WATCH-REMOTE-RADIO" = "Bluetooth indisponible";
 "SLUG-WATCH-REMOTE-RETRYING" = "Nouvelle tentative de connexion à l’Apple Watch…";
@@ -230,8 +230,13 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-COUNTDOWN" = "En cours";
 // The host timer has crossed the red final threshold.
 "SLUG-FINAL" = "Phase finale";
-// Starts Bluetooth discovery of iPads for the Watch remote.
-"SLUG-FIND-IPADS" = "Rechercher des iPad à proximité";
+// Starts Bluetooth discovery of iPads and Macs for the Watch remote.
+"SLUG-FIND-DEVICES" = "Rechercher des iPad et des Mac";
+"SLUG-LOOKING-FOR-DEVICES" = "Recherche d’appareils à proximité…";
+"SLUG-WATCH-PAIR-FAILED" = "Échec du jumelage Bluetooth. Touchez Reconnecter pour réessayer.";
+// The first placeholder is the four-digit pairing code, the second is the host name.
+"SLUG-WATCH-CONFIRM-CODE" = "Confirmez %@ sur %@.";
+"SLUG-WATCH-ACCESS-DECLINED" = "Accès refusé sur %@.";
 // Performs the same operation as the host’s fast-forward button.
 "SLUG-FORWARD" = "Avancer";
 // The host app is in the background or a dialog is covering its timer controls.
@@ -334,15 +339,15 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-ACC-ABOUT-LABEL"                          =   "Afficher les informations sur l’app";
 "SLUG-ACC-ABOUT-HINT"                           =   "Ouvre l’écran « À propos de l’app ».";
 
-// Buttons on the iPad when a nearby Apple Watch requests permission to control the timer.
+// Buttons on the host when a nearby Apple Watch requests permission to control the timer.
 "SLUG-ACC-WATCH-PAIR-DENY-LABEL"                =   "Refuser";
 "SLUG-ACC-WATCH-PAIR-DENY-HINT"                 =   "Refuse la demande de cette Apple Watch de commander le minuteur.";
 "SLUG-ACC-WATCH-PAIR-ALLOW-LABEL"               =   "Autoriser";
-"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Autorise cette Apple Watch à commander le minuteur de cet iPad.";
+"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Autorise cette Apple Watch à commander le minuteur de cet appareil.";
 
 // The switch in global settings that makes this iPad available to an Apple Watch.
 "SLUG-ACC-WATCH-REMOTE-LABEL"                   =   "Commande par Apple Watch";
-"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Permet à une Apple Watch à proximité de détecter cet iPad et de demander à commander son minuteur. Désactiver cette option retire l’autorisation accordée à la montre.";
+"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Permet à une Apple Watch à proximité de détecter cet appareil et de demander à commander son minuteur. Désactiver cette option retire l’autorisation accordée à la montre.";
 
 // Dismisses the explanation shown when the running timer toolbar is switched off.
 "SLUG-ACC-TOOLBAR-ADVISORY-OK-LABEL"            =   "OK";
@@ -486,11 +491,11 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 
 "SLUG-ACC-WATCH-IPHONE-LABEL"                    =   "iPhone jumelé";
 "SLUG-ACC-WATCH-IPHONE-HINT"                     =   "Sélectionne cet iPhone comme appareil à commander.";
-"SLUG-ACC-WATCH-FIND-IPADS-LABEL"                =   "Rechercher des iPad à proximité";
-"SLUG-ACC-WATCH-FIND-IPADS-HINT"                 =   "Recherche les iPad à proximité sur lesquels la commande par Apple Watch est activée.";
-/* %@ is the short Bluetooth name advertised by a nearby iPad. */
-"SLUG-ACC-WATCH-IPAD-LABEL"                      =   "iPad, %@";
-"SLUG-ACC-WATCH-IPAD-HINT"                       =   "Se connecte à cet iPad pour commander son minuteur.";
+"SLUG-ACC-WATCH-FIND-DEVICES-LABEL"              =   "Rechercher des iPad et des Mac";
+"SLUG-ACC-WATCH-FIND-DEVICES-HINT"               =   "Recherche les iPad et les Mac à proximité sur lesquels la commande par Apple Watch est activée.";
+/* Device type (iPad or Mac), then the name advertised over Bluetooth. */
+"SLUG-ACC-WATCH-HOST-LABEL"                      =   "%@, %@";
+"SLUG-ACC-WATCH-HOST-HINT"                       =   "Se connecte à cet appareil pour commander son minuteur.";
 
 // MARK: Watch Face Complications
 
@@ -527,8 +532,8 @@ Touchez la roue dentée pour voir les crédits et les licences des logiciels.";
 "SLUG-BACKUP-INVALID" = "Ce fichier n’est pas une sauvegarde valide de RVT.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Restaurer la sauvegarde des minuteurs ?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Minuteurs (%1$ld) · Groupes (%2$ld)\nLa restauration remplace vos minuteurs et réglages actuels.";
-"SLUG-BACKUP-REMOTE-ON" = "La commande par Apple Watch sera activée. Les Apple Watch à proximité pourront détecter cet iPad et demander à commander son minuteur.";
-"SLUG-BACKUP-REMOTE-OFF" = "La commande par Apple Watch sera désactivée et cet iPad retirera l’autorisation accordée à la montre.";
+"SLUG-BACKUP-REMOTE-ON" = "La commande par Apple Watch sera activée. Les Apple Watch à proximité pourront détecter cet appareil et demander à commander son minuteur.";
+"SLUG-BACKUP-REMOTE-OFF" = "La commande par Apple Watch sera désactivée et cet appareil retirera l’autorisation accordée à la montre.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restaurer";
 "SLUG-BACKUP-RESTORED" = "Sauvegarde restaurée";
 "SLUG-BACKUP-RESTORE-FAILED" = "Impossible de restaurer la sauvegarde";

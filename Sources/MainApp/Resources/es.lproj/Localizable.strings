@@ -191,13 +191,13 @@ MANTENER PULSADO: Muestra un regulador con el que puedes ajustar el tiempo resta
 
 Elige una pantalla digital, circular o de semáforo. Decide cuándo la pantalla cambia a amarillo para avisarte y a rojo cuando queda poco tiempo. Elige un sonido para cuando termine el último temporizador.
 
-Usa RVT Mando en el Apple Watch para controlar el temporizador en tu iPhone enlazado o en un iPad cercano. También puedes ver el tiempo restante en la esfera del reloj.
+Usa RVT Mando en el Apple Watch para controlar el temporizador en tu iPhone enlazado, un iPad o un Mac cercanos. También puedes ver el tiempo restante en la esfera del reloj.
 
 Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visita nuestro sitio web para ver consejos y más detalles.";
 "SLUG-ABOUT-PRIVACY-POLICY"                     =   "Política de privacidad";
 
-// The iPad setting allows one approved Apple Watch to control this device's timer.
+// The iPad and Mac setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Control desde el Apple Watch";
 // Fallback for a connected Watch whose version of RVT does not report its device name.
 "SLUG-WATCH-REMOTE-CONNECTED" = "Apple Watch";
@@ -206,7 +206,7 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-WATCH-PAIR-CODE" = "Permite que este Apple Watch controle tu temporizador si muestra el código %@.";
 "SLUG-WATCH-PAIR-DENY" = "Rechazar";
 "SLUG-WATCH-PAIR-ALLOW" = "Permitir";
-// Shown alongside the iPad's Watch Remote switch if Bluetooth needs attention.
+// Shown alongside the Watch Remote switch if Bluetooth needs attention.
 "SLUG-WATCH-REMOTE-PERMISSION" = "Permite el acceso a Bluetooth en Ajustes";
 "SLUG-WATCH-REMOTE-RADIO" = "Bluetooth no disponible";
 "SLUG-WATCH-REMOTE-RETRYING" = "Volviendo a conectar con el Apple Watch…";
@@ -230,8 +230,13 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-COUNTDOWN" = "En marcha";
 // The host timer has crossed the red final threshold.
 "SLUG-FINAL" = "Fase final";
-// Starts Bluetooth discovery of iPads for the Watch remote.
-"SLUG-FIND-IPADS" = "Buscar iPad cercanos";
+// Starts Bluetooth discovery of iPads and Macs for the Watch remote.
+"SLUG-FIND-DEVICES" = "Buscar iPad y Mac";
+"SLUG-LOOKING-FOR-DEVICES" = "Buscando dispositivos cercanos…";
+"SLUG-WATCH-PAIR-FAILED" = "Error al enlazar por Bluetooth. Toca Volver a conectar para intentarlo de nuevo.";
+// The first placeholder is the four-digit pairing code, the second is the host name.
+"SLUG-WATCH-CONFIRM-CODE" = "Confirma %@ en %@.";
+"SLUG-WATCH-ACCESS-DECLINED" = "Acceso denegado en %@.";
 // Performs the same operation as the host’s fast-forward button.
 "SLUG-FORWARD" = "Avanzar";
 // The host app is in the background or a dialog is covering its timer controls.
@@ -334,15 +339,15 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-ACC-ABOUT-LABEL"                          =   "Mostrar información sobre la app";
 "SLUG-ACC-ABOUT-HINT"                           =   "Abre la pantalla «Acerca de la app».";
 
-// Buttons on the iPad when a nearby Apple Watch requests permission to control the timer.
+// Buttons on the host when a nearby Apple Watch requests permission to control the timer.
 "SLUG-ACC-WATCH-PAIR-DENY-LABEL"                =   "Rechazar";
 "SLUG-ACC-WATCH-PAIR-DENY-HINT"                 =   "Rechaza la solicitud de este Apple Watch para controlar el temporizador.";
 "SLUG-ACC-WATCH-PAIR-ALLOW-LABEL"               =   "Permitir";
-"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Permite que este Apple Watch controle el temporizador de este iPad.";
+"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Permite que este Apple Watch controle el temporizador de este dispositivo.";
 
 // The switch in global settings that makes this iPad available to an Apple Watch.
 "SLUG-ACC-WATCH-REMOTE-LABEL"                   =   "Control desde el Apple Watch";
-"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Permite que un Apple Watch cercano encuentre este iPad y solicite controlar su temporizador. Si desactivas la opción, se borra la autorización concedida al reloj.";
+"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Permite que un Apple Watch cercano encuentre este dispositivo y solicite controlar su temporizador. Si desactivas la opción, se borra la autorización concedida al reloj.";
 
 // Dismisses the explanation shown when the running timer toolbar is switched off.
 "SLUG-ACC-TOOLBAR-ADVISORY-OK-LABEL"            =   "Aceptar";
@@ -486,11 +491,11 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 
 "SLUG-ACC-WATCH-IPHONE-LABEL"                    =   "iPhone enlazado";
 "SLUG-ACC-WATCH-IPHONE-HINT"                     =   "Selecciona este iPhone como dispositivo que se va a controlar.";
-"SLUG-ACC-WATCH-FIND-IPADS-LABEL"                =   "Buscar iPad cercanos";
-"SLUG-ACC-WATCH-FIND-IPADS-HINT"                 =   "Busca iPad cercanos con el control desde el Apple Watch activado.";
-/* %@ is the short Bluetooth name advertised by a nearby iPad. */
-"SLUG-ACC-WATCH-IPAD-LABEL"                      =   "iPad, %@";
-"SLUG-ACC-WATCH-IPAD-HINT"                       =   "Se conecta a este iPad para controlar su temporizador.";
+"SLUG-ACC-WATCH-FIND-DEVICES-LABEL"              =   "Buscar iPad y Mac";
+"SLUG-ACC-WATCH-FIND-DEVICES-HINT"               =   "Busca iPad y Mac cercanos con el control desde el Apple Watch activado.";
+/* Device type (iPad or Mac), then the name advertised over Bluetooth. */
+"SLUG-ACC-WATCH-HOST-LABEL"                      =   "%@, %@";
+"SLUG-ACC-WATCH-HOST-HINT"                       =   "Se conecta a este dispositivo para controlar su temporizador.";
 
 // MARK: Watch Face Complications
 
@@ -527,8 +532,8 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-BACKUP-INVALID" = "Este archivo no es una copia de seguridad válida de RVT.";
 "SLUG-BACKUP-RESTORE-TITLE" = "¿Restaurar la copia de seguridad?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Temporizadores (%1$ld) · Grupos (%2$ld)\nLa restauración sustituirá tus temporizadores y ajustes actuales.";
-"SLUG-BACKUP-REMOTE-ON" = "Se activará el control desde el Apple Watch. Los Apple Watch cercanos podrán encontrar este iPad y solicitar el control del temporizador.";
-"SLUG-BACKUP-REMOTE-OFF" = "Se desactivará el control desde el Apple Watch y el iPad borrará la autorización concedida al reloj.";
+"SLUG-BACKUP-REMOTE-ON" = "Se activará el control desde el Apple Watch. Los Apple Watch cercanos podrán encontrar este dispositivo y solicitar el control del temporizador.";
+"SLUG-BACKUP-REMOTE-OFF" = "Se desactivará el control desde el Apple Watch y el dispositivo borrará la autorización concedida al reloj.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restaurar";
 "SLUG-BACKUP-RESTORED" = "Copia de seguridad restaurada";
 "SLUG-BACKUP-RESTORE-FAILED" = "No se ha podido restaurar la copia de seguridad";

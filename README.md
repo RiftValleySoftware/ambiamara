@@ -7,14 +7,14 @@
 
 ## OVERVIEW
 
-This repository contains RVT **4.0.0 (build 0019)** for iPhone and iPad, with the RVT Remote companion app for Apple Watch.
+This repository contains RVT **4.0.0 (build 0019)** for iPhone, iPad, and Mac Catalyst, with the RVT Remote companion app for Apple Watch.
 
 iPhone and iPad require iOS 17 or iPadOS 17 or later. The companion app requires watchOS 10 or later.
 
 ### WHAT’S NEW IN 4.0
 
 - Use **Combine Timers** to display a timer group as one countdown. In the timer editor, use **Start in Warning** or **Start in Final** to choose the starting phase.
-- Use RVT Remote to control the timer on a paired iPhone or nearby iPad. The Apple Watch complication shows the remaining time and marks the warning and final phases.
+- Use RVT Remote to control the timer on a paired iPhone, nearby iPad, or Mac. The Apple Watch complication shows the remaining time and marks the warning and final phases.
 - In the Group Editor, use the arrows beside Settings to export a `.rvtgroup` file with the selected group's timers, display, alarms, and transition sound. Import a group to replace the selected row or add it at the end.
 - Drag the space beside a group's timers into Files or Finder to save a copy. Drop the row within the Group Editor to reorder it.
 - Swipe right on a row and tap **Duplicate Group**, or swipe all the way right. The copy appears directly below the original with the same timers, display, alarms, and transition sound.
@@ -38,11 +38,15 @@ The main app owns the timer engine, group selection, and alarms. `RiValT_WatchDe
 
 #### [The Main App Target](https://github.com/RiftValleySoftware/ambiamara/tree/master/Sources/MainApp)
 
-The `RVT` target uses Apple’s [`UIKit`](https://developer.apple.com/documentation/uikit) framework to build the iPhone and iPad app.
+The `RVT` target uses Apple’s [`UIKit`](https://developer.apple.com/documentation/uikit) framework to build the iPhone, iPad, and Mac Catalyst app.
 
 #### The [Watch App](https://github.com/RiftValleySoftware/ambiamara/tree/master/Sources/WatchApp) and [Watch Complication](https://github.com/RiftValleySoftware/ambiamara/tree/master/Sources/WatchComplications) Targets
 
-RVT Remote is a SwiftUI companion embedded in the iOS app. It connects to the paired iPhone through WatchConnectivity. To control an iPad, turn on **Watch Remote** in RVT’s settings on iPad. On the Watch, open **Timer device**, choose **Find nearby iPads**, and select a nearby RVT device. When the pairing codes on the Watch and this iPad match, tap **Allow** on the iPad. Close settings and keep RVT in the foreground on the device running the timer. The Watch app embeds the WidgetKit complication extension.
+RVT Remote is a SwiftUI companion embedded in the iOS app. It connects to the paired iPhone through WatchConnectivity and to a nearby iPad or Mac over Bluetooth. The Watch app embeds the WidgetKit complication extension.
+
+To control a Mac or iPad, turn on **Watch Remote** in RVT’s settings on that device. On the Watch, open **Timer device**, choose **Find iPads and Macs**, and select the name shown in settings. Compare the codes and choose **Allow** on the Mac or iPad if they match.
+
+Close settings before using the remote. On Mac, leave the RVT window open. The approved Watch can control the timer while another app, including a full-screen presentation, has focus. On iPhone and iPad, keep RVT in the foreground.
 
 #### [The Test Targets](https://github.com/RiftValleySoftware/ambiamara/tree/master/Tests)
 

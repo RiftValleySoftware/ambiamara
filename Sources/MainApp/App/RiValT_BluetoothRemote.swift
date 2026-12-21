@@ -8,7 +8,7 @@ import Combine
 import Foundation
 import UIKit
 
-/// A foreground iPad can vend the same request/reply protocol as the paired phone.
+/// iPad and Mac host the same request/reply protocol as the paired phone.
 /// GATT indications carry replies and change hints; each request is applied only by the host.
 final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     /// The transport shared by the timer delegate and the app's remote settings.
@@ -26,19 +26,41 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 
     /// The host callback that processes a complete Watch request and sends a reply.
     var onRequest: (([String: Any], @escaping ([String: Any]) -> Void) -> Void)?
-    /// Whether the user enabled Watch Remote hosting in the iPad app.
-    var isEnabled: Bool { UserDefaults.standard.bool(forKey: "remote.iPadEnabled") }
-    /// Whether an approved Watch is subscribed to the iPad's channel.
+    /// The paired iPhone uses WatchConnectivity instead.
+    static var isSupported: Bool { ProcessInfo.processInfo.isMacCatalystApp || UIDevice.current.userInterfaceIdiom == .pad }
+
+    private let hostKind: Packet.HostKind = ProcessInfo.processInfo.isMacCatalystApp ? .mac : .iPad
+
+    /// A covered Catalyst window can be inactive or in the background throughout a presentation.
+    private var canHost: Bool {
+        guard isEnabled else { return false }
+        if hostKind == .mac {
+            return UIApplication.shared.connectedScenes.contains {
+                $0 is UIWindowScene && RiValT_RemoteState.isAvailable(in: $0.activationState)
+            }
+        }
+        return UIApplication.shared.applicationState == .active
+    }
+
+    /// Keep the original preference keys so an existing iPad retains its name and approval.
+    private var enabledKey: String { hostKind == .mac ? "remote.macEnabled" : "remote.iPadEnabled" }
+    /// Whether the user enabled Watch Remote hosting.
+    var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+    /// Whether an approved Watch is subscribed to the host's channel.
     var hasRemoteSubscriber: Bool { approved }
     /// The persistent device label advertised to nearby Watches.
     private(set) lazy var hostName: String = {
-        let key = "remote.iPadLabel"
+        let key = hostKind == .mac ? "remote.macLabel" : "remote.iPadLabel"
         if let label = UserDefaults.standard.string(forKey: key) { return label }
-        let label = "RVT-" + UUID().uuidString.prefix(4)
+        let label = (hostKind == .mac ? "Mac-" : "RVT-") + UUID().uuidString.prefix(4)
         UserDefaults.standard.set(label, forKey: key)
         return label
     }()
-    /// The Core Bluetooth peripheral manager used by the iPad.
+    #if targetEnvironment(macCatalyst)
+    /// Keep a live remote responsive under App Nap without preventing system sleep.
+    private var remoteActivity: NSObjectProtocol?
+    #endif
+    /// The Core Bluetooth peripheral manager used by this host.
     private var manager: CBPeripheralManager?
     /// The encrypted request and indication characteristic registered with the peripheral manager.
     private var channel: CBMutableCharacteristic?
@@ -56,14 +78,14 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     private var retryDelay: TimeInterval = 1
     /// Whether the peripheral manager confirmed registration of the service.
     private var serviceAdded = false
-    /// Whether foreground and background observers have already been registered.
+    /// Whether the app and scene lifecycle observers have already been registered.
     private var observing = false
     /// The ordered indications waiting to be sent to the current Watch.
     private var output = [Data]()
 
     /// Persists the hosting preference and starts the service or clears the approved Watch and stops it.
     func setEnabled(_ enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: "remote.iPadEnabled")
+        UserDefaults.standard.set(enabled, forKey: enabledKey)
         if enabled {
             hostingIssue = nil
             activate()
@@ -73,31 +95,33 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
         }
     }
 
-    /// Registers lifecycle observers once and starts hosting on a supported iPad.
+    /// Registers lifecycle observers once and starts hosting on supported devices.
     func activate() {
-        guard !ProcessInfo.processInfo.isMacCatalystApp, isEnabled else { return }
+        guard isEnabled else { return }
         #if DEBUG && targetEnvironment(simulator)
         if let simulator {
             simulator.listen { [weak self] message, reply in
-                guard let self, self.isEnabled, UIApplication.shared.applicationState == .active else { reply([:]); return }
+                guard let self, self.canHost else { reply([:]); return }
                 self.onRequest?(message, reply)
             }
             return
         }
         #endif
-        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        guard Self.isSupported else { return }
         if !observing {
             observing = true
             let center = NotificationCenter.default
             center.addObserver(self, selector: #selector(start), name: UIApplication.didBecomeActiveNotification, object: nil)
-            center.addObserver(self, selector: #selector(stop), name: UIApplication.didEnterBackgroundNotification, object: nil)
+            // Catalyst has a single timer scene. Keep its service when another app takes focus.
+            let stopNotification = hostKind == .mac ? UIScene.didDisconnectNotification : UIApplication.didEnterBackgroundNotification
+            center.addObserver(self, selector: #selector(stop), name: stopNotification, object: nil)
         }
         start()
     }
 
-    /// Prepares the encrypted service or restarts advertising when the app is active and Bluetooth is ready.
+    /// Prepares the encrypted service or restarts advertising when the host and Bluetooth are ready.
     @objc private func start() {
-        guard isEnabled, UIApplication.shared.applicationState == .active else { return }
+        guard canHost else { return }
         guard let manager else {
             self.manager = CBPeripheralManager(delegate: self, queue: .main)
             return
@@ -117,19 +141,19 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
                                                     properties: [.write, .indicateEncryptionRequired],
                                                     value: nil, permissions: [.writeEncryptionRequired])
         channel = characteristic
-        let service = CBMutableService(type: Packet.serviceID, primary: true)
+        let service = CBMutableService(type: hostKind.serviceID, primary: true)
         service.characteristics = [characteristic]
         manager.add(service)
     }
 
-    /// Advertises the timer service UUID and the iPad's persistent device label.
+    /// Advertises the timer service UUID and the host's persistent device label.
     private func advertise() {
-        manager?.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [Packet.serviceID], CBAdvertisementDataLocalNameKey: hostName])
+        manager?.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [hostKind.serviceID], CBAdvertisementDataLocalNameKey: hostName])
     }
 
     /// Schedules a retry with backoff while the enabled host remains active and Bluetooth is on.
     private func scheduleHostRetry() {
-        guard isEnabled, UIApplication.shared.applicationState == .active, manager?.state == .poweredOn else { return }
+        guard canHost, manager?.state == .poweredOn else { return }
         hostingIssue = NSLocalizedString("SLUG-WATCH-REMOTE-RETRYING", comment: "")
         hostRetry?.cancel()
         let attempt = DispatchWorkItem { [weak self] in self?.start() }
@@ -155,6 +179,12 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 
     /// Clears the subscriber, displayed name, pending packets, and pairing alert.
     private func releaseSubscriber() {
+        #if targetEnvironment(macCatalyst)
+        if let remoteActivity {
+            ProcessInfo.processInfo.endActivity(remoteActivity)
+            self.remoteActivity = nil
+        }
+        #endif
         subscriber = nil
         connectedWatchName = nil
         output.removeAll()
@@ -171,18 +201,26 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 
     /// Signals that the encrypted channel is ready and sets the default connected label.
     private func confirmWatchConnection() {
+        #if targetEnvironment(macCatalyst)
+        if remoteActivity == nil {
+            remoteActivity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
+                                                                   reason: "Responding to Apple Watch timer controls")
+        }
+        #endif
         // Older Watch releases do not send a name with their requests.
         connectedWatchName = NSLocalizedString("SLUG-WATCH-REMOTE-CONNECTED", comment: "")
         queue(Data([Packet.Code.ready.rawValue]))
     }
 
-    /// Reuses existing approval or prompts the iPad user to confirm the Watch's displayed pairing code.
+    /// Reuses existing approval or prompts the host user to confirm the Watch's displayed pairing code.
     private func authorize(_ central: CBCentral) {
         if approved {
             confirmWatchConnection()
             return
         }
-        guard UserDefaults.standard.string(forKey: "remote.approvedWatch") == nil,
+        // Only an already approved Watch can reconnect while another app has focus.
+        guard UIApplication.shared.applicationState == .active,
+              UserDefaults.standard.string(forKey: "remote.approvedWatch") == nil,
               let windowScene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
               var presenter = windowScene.keyWindow?.rootViewController else {
             queue(Data([Packet.Code.denied.rawValue]))
@@ -296,7 +334,7 @@ extension RiValT_BluetoothRemote: CBPeripheralManagerDelegate {
     /// Accepts and assembles writes from the approved Watch and sends replies over the same channel.
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         guard let first = requests.first else { return }
-        guard UIApplication.shared.applicationState == .active, isEnabled, approved,
+        guard canHost, approved,
               let handler = onRequest, let subscriber, let channel,
               requests.allSatisfy({ $0.central.identifier == subscriber.identifier && $0.characteristic === channel && $0.offset == 0 && $0.value != nil })
         else {

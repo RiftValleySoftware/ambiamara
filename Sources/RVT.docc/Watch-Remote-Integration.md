@@ -4,14 +4,18 @@ Follow a timer request from the Watch to the host and back.
 
 ## Overview
 
-The paired iPhone uses WatchConnectivity. A nearby iPad uses an encrypted Bluetooth channel managed by ``RiValT_BluetoothRemote``. Both transports feed requests to ``RiValT_WatchDelegate`` on the host.
+The paired iPhone uses WatchConnectivity. A nearby iPad or Mac uses an encrypted Bluetooth channel managed by ``RiValT_BluetoothRemote``. Both transports feed requests to ``RiValT_WatchDelegate`` on the host.
 
-### Pair with an iPad
+### Pair with an iPad or Mac
 
-1. Turn on **Watch Remote** in RVT's in-app settings on the iPad.
-2. On the Watch, open **Timer device**, choose **Find nearby iPads**, and select the iPad's advertised name.
-3. Compare the codes on both devices and tap **Allow** on the iPad.
-4. Close settings and keep RVT in the foreground on the host device.
+1. Turn on **Watch Remote** in RVT's in-app settings on the iPad or Mac.
+2. On the Watch, open **Timer device**, choose **Find iPads and Macs**, and select the name shown in settings.
+3. Compare the codes on both devices. If they match, choose **Allow** on the iPad or Mac.
+4. Close settings. On iPad, keep RVT in the foreground. On Mac, leave the RVT window open while you switch to another app.
+
+A Mac and an iPad advertise distinct Bluetooth service identifiers and share the same encrypted control characteristic. The Watch remembers the selected device and keeps its complication data separate from other hosts.
+
+The Mac accepts commands from the approved Watch even when its timer window is covered. First-time approval requires an active window. Closing the window or presenting a dialog makes controls unavailable. Turning off **Watch Remote** clears the approval.
 
 ### Follow the state exchange
 

@@ -30,7 +30,7 @@ Choose **Restore Backup** and select a `.rvtbackup` or earlier `.rivaltbackup` f
 
 ``RiValT_TimerBackup`` stores all groups in order and remembers the selected timer. The backup includes Start Timer Immediately, the toolbar and auto-hide options, one-tap editing, and Combine Timers. A Mac keeps the saved mobile toolbar preferences when exporting a restored backup.
 
-On iPad, a backup also records the Watch Remote switch. RVT explains any change to that switch before restoring. Turning it off removes the current Watch approval. Device identifiers and pairing approvals stay on the device. Older backups without the switch leave it unchanged.
+On iPad and Mac, a backup also records the Watch Remote switch. RVT explains any change to that switch before restoring. Turning it off removes the current Watch approval. Device identifiers and pairing approvals stay on the device. Older backups without the switch leave it unchanged.
 
 Both file types preserve the alarm mode (silent, vibration, sound, or sound with vibration), the selected alarm sound, and the transition sound. They identify bundled sounds by filename so RVT can find them on another device.
 

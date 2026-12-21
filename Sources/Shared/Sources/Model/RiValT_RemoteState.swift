@@ -3,9 +3,21 @@
 */
 
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 /// The Watch renders a sample from the host. Only the host runs a timer and advances its group.
 enum RiValT_RemoteState {
+    #if os(iOS)
+    /// A Mac window stays controllable behind other apps. Mobile devices require foreground controls.
+    static func isAvailable(in scene: UIScene.ActivationState?, forComplication: Bool = false,
+                            isMacCatalyst: Bool = ProcessInfo.processInfo.isMacCatalystApp) -> Bool {
+        guard let scene, scene != .unattached else { return false }
+        return isMacCatalyst || scene == .foregroundActive || (forComplication && scene == .foregroundInactive)
+    }
+    #endif
+
     /// How often the host should confirm an unchanged countdown for the complication.
     static let complicationConfirmationInterval: TimeInterval = 15 * 60
 

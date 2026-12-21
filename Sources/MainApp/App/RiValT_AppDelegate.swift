@@ -88,10 +88,10 @@ class RiValT_AppDelegate: UIResponder, UIApplicationDelegate {
 // MARK: Watch Remote
 /* ###################################################################################################################################### */
 extension RiValT_AppDelegate {
-    /// A command can operate only on the foreground screen the main-device user can operate.
+    /// A Mac presentation can cover the timer window. Keep requiring a connected window and unobstructed controls.
     private var remoteController: UIViewController? {
         guard let navigation = self.groupEditorController?.navigationController,
-              navigation.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+              RiValT_RemoteState.isAvailable(in: navigation.viewIfLoaded?.window?.windowScene?.activationState),
               navigation.presentedViewController == nil,
               let controller = navigation.topViewController,
               controller.presentedViewController == nil
@@ -120,7 +120,7 @@ extension RiValT_AppDelegate {
 
     /// Read the active screen and selected timer together, on the main thread.
     func remoteSnapshot(forComplication: Bool = false) -> RiValT_WatchDelegate.Snapshot {
-        // The face can show the timer under a presented controller while the host is in the foreground.
+        // The face can show the timer under a presented controller while its window is available.
         let controller = forComplication ? self.complicationController : self.remoteController
         let running = controller as? RiValT_RunningTimer_ContainerViewController
         let screen = hostScreen(for: controller)
@@ -191,7 +191,9 @@ extension RiValT_AppDelegate {
                                                   complicationAlarmAtDeadline: alarmAtDeadline ? true : nil)
         if forComplication {
             let sceneState = groupEditorController?.navigationController?.viewIfLoaded?.window?.windowScene?.activationState
-            if sceneState != .foregroundActive && sceneState != .foregroundInactive { return state.rewoundForComplication }
+            if !RiValT_RemoteState.isAvailable(in: sceneState, forComplication: true) {
+                return state.rewoundForComplication
+            }
         } else {
             state.selectableGroups = selectableGroups(on: controller, phase: phase)
         }

@@ -50,7 +50,7 @@ final class RiValT_ObservableModel: ObservableObject {
     var connectionFailed: Bool { self.connection.connectionFailed }
     /// Whether a timer action is pending acknowledgement.
     var isSendingCommand: Bool { self.connection.isUpdateInProgress }
-    /// A local readout held while the phone or iPad confirms Pause.
+    /// A local readout held while the host confirms Pause.
     var pendingPauseRemaining: Int? { self.connection.pendingPauseRemaining }
 
     /// Whether the last timer action was rejected.

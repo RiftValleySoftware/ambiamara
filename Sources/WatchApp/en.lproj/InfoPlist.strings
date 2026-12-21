@@ -1,1 +1,2 @@
 "CFBundleDisplayName" = "RVT Remote";
+"NSBluetoothAlwaysUsageDescription" = "RVT uses Bluetooth to display and control the timer on a nearby iPad or Mac.";

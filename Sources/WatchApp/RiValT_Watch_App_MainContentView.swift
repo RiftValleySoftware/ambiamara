@@ -148,7 +148,7 @@ struct RiValT_Watch_App_MainContentView: View {
             Label {
                 Text(verbatim: position)
             } icon: {
-                Image(systemName: self.bluetooth.usesIPad ? "ipad" : "iphone")
+                Image(systemName: self.bluetooth.usesBluetooth ? self.bluetooth.selectedDeviceKind.symbol : "iphone")
             }
                 .accessibilityLabel(Text(verbatim: "\(self.hostName), \(position)"))
                 .font(.caption2)
@@ -232,9 +232,9 @@ struct RiValT_Watch_App_MainContentView: View {
         }
     }
 
-    /// The displayed name of the selected iPad or paired iPhone.
+    /// The displayed name of the selected timer device.
     private var hostName: String {
-        self.bluetooth.usesIPad ? self.bluetooth.selectedDeviceName ?? "iPad" : "iPhone"
+        self.bluetooth.usesBluetooth ? self.bluetooth.hostName : "iPhone"
     }
 
     /// Shows connection or timer setup instructions and actions when no live countdown is available.
@@ -253,7 +253,7 @@ struct RiValT_Watch_App_MainContentView: View {
             instruction = String(format: watchText(key), host)
         } else if self.model.isConnecting {
             instruction = String(format: watchText("SLUG-CONNECTING"), host)
-        } else if self.bluetooth.usesIPad && !self.bluetooth.status.isEmpty && !self.bluetooth.isConnected {
+        } else if self.bluetooth.usesBluetooth && !self.bluetooth.status.isEmpty && !self.bluetooth.isConnected {
             instruction = self.bluetooth.status
         } else if self.model.connectionFailed {
             instruction = String(format: watchText("SLUG-CONNECTION-FAILED"), host)
@@ -285,8 +285,8 @@ struct RiValT_Watch_App_MainContentView: View {
                         self.reconnect()
                     }
                     .accessibilityLabel("SLUG-ACC-WATCH-RECONNECT-LABEL")
-                    .accessibilityHint(self.bluetooth.usesIPad && self.bluetooth.selectedDeviceID == nil
-                                       ? Text("SLUG-ACC-WATCH-FIND-IPADS-HINT") : Text("SLUG-ACC-WATCH-RECONNECT-HINT"))
+                    .accessibilityHint(self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == nil
+                                       ? Text("SLUG-ACC-WATCH-FIND-DEVICES-HINT") : Text("SLUG-ACC-WATCH-RECONNECT-HINT"))
                 }
                 Button(watchText("SLUG-TIMER-DEVICE")) { self.sheet = .devices }
                     .accessibilityLabel("SLUG-ACC-WATCH-DEVICE-LABEL")
@@ -295,9 +295,9 @@ struct RiValT_Watch_App_MainContentView: View {
         }
     }
 
-    /// Opens device discovery when no iPad is selected or retries the current host.
+    /// Opens device discovery when no device is selected or retries the current host.
     private func reconnect() {
-        if self.bluetooth.usesIPad && self.bluetooth.selectedDeviceID == nil {
+        if self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == nil {
             self.sheet = .devices
             self.bluetooth.browse()
         } else {
@@ -440,7 +440,7 @@ private struct GroupPicker: View {
     }
 }
 
-/// Lets the wearer choose the paired iPhone or discover and select a nearby iPad.
+/// Lets the wearer choose the paired iPhone or discover and select a nearby iPad or Mac.
 private struct DevicePicker: View {
     /// The transport exposing device results, selection, and pairing status.
     @ObservedObject private var bluetooth = RiValT_BluetoothRemote.shared
@@ -453,29 +453,29 @@ private struct DevicePicker: View {
                 self.bluetooth.selectPhone()
                 self.close()
             } label: {
-                Label("iPhone", systemImage: self.bluetooth.usesIPad ? "iphone" : "checkmark")
+                Label("iPhone", systemImage: self.bluetooth.usesBluetooth ? "iphone" : "checkmark")
             }
             .accessibilityLabel("SLUG-ACC-WATCH-IPHONE-LABEL")
             .accessibilityHint("SLUG-ACC-WATCH-IPHONE-HINT")
-            .accessibilityAddTraits(self.bluetooth.usesIPad ? [] : .isSelected)
+            .accessibilityAddTraits(self.bluetooth.usesBluetooth ? [] : .isSelected)
             Button {
                 self.bluetooth.browse()
             } label: {
-                Label(watchText("SLUG-FIND-IPADS"), systemImage: "antenna.radiowaves.left.and.right")
+                Label(watchText("SLUG-FIND-DEVICES"), systemImage: "antenna.radiowaves.left.and.right")
             }
-            .accessibilityLabel("SLUG-ACC-WATCH-FIND-IPADS-LABEL")
-            .accessibilityHint("SLUG-ACC-WATCH-FIND-IPADS-HINT")
-            if self.bluetooth.usesIPad || self.bluetooth.isBrowsing {
+            .accessibilityLabel("SLUG-ACC-WATCH-FIND-DEVICES-LABEL")
+            .accessibilityHint("SLUG-ACC-WATCH-FIND-DEVICES-HINT")
+            if self.bluetooth.usesBluetooth || self.bluetooth.isBrowsing {
                 ForEach(self.bluetooth.devices, id: \.id) { device in
                     Button {
                         self.bluetooth.selectDevice(device)
                         self.close()
                     } label: {
-                        Label(device.name, systemImage: self.bluetooth.usesIPad && self.bluetooth.selectedDeviceID == device.id ? "checkmark" : "ipad")
+                        Label(device.name, systemImage: self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == device.id ? "checkmark" : device.kind.symbol)
                     }
-                    .accessibilityLabel(String(format: watchText("SLUG-ACC-WATCH-IPAD-LABEL"), device.name))
-                    .accessibilityHint("SLUG-ACC-WATCH-IPAD-HINT")
-                    .accessibilityAddTraits(self.bluetooth.usesIPad && self.bluetooth.selectedDeviceID == device.id ? .isSelected : [])
+                    .accessibilityLabel(String(format: watchText("SLUG-ACC-WATCH-HOST-LABEL"), device.kind.displayName, device.name))
+                    .accessibilityHint("SLUG-ACC-WATCH-HOST-HINT")
+                    .accessibilityAddTraits(self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == device.id ? .isSelected : [])
                 }
                 if !self.bluetooth.status.isEmpty {
                     Text(verbatim: self.bluetooth.status)

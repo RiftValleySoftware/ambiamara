@@ -191,13 +191,13 @@ LONG-PRESS: Brings up a slider, allowing you to set the time to any point.";
 
 Choose digits, a ring, or stoplights. Set when the display turns yellow to warn you and red when time is almost up. Pick a sound for when the last timer ends.
 
-Use RVT Remote on Apple Watch to control the timer on your paired iPhone or a nearby iPad. You can also see the time left on your watch face.
+Use RVT Remote on Apple Watch to control the timer on your paired iPhone, a nearby iPad, or a Mac. You can also see the time left on your watch face.
 
 Tap the gear for software credits and licenses.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visit our website for tips and more details.";
 "SLUG-ABOUT-PRIVACY-POLICY"                     =   "Privacy Policy";
 
-// The iPad setting allows one approved Apple Watch to control this device's timer.
+// The iPad and Mac setting allows one approved Apple Watch to control this device's timer.
 "SLUG-WATCH-REMOTE" = "Watch Remote";
 // Fallback for a connected Watch whose version of RVT does not report its device name.
 "SLUG-WATCH-REMOTE-CONNECTED" = "Apple Watch";
@@ -206,7 +206,7 @@ Tap the gear for software credits and licenses.";
 "SLUG-WATCH-PAIR-CODE" = "Allow this Watch to control your timer if it shows the code %@.";
 "SLUG-WATCH-PAIR-DENY" = "Decline";
 "SLUG-WATCH-PAIR-ALLOW" = "Allow";
-// Shown alongside the iPad's Watch Remote switch if Bluetooth needs attention.
+// Shown alongside the Watch Remote switch if Bluetooth needs attention.
 "SLUG-WATCH-REMOTE-PERMISSION" = "Allow Bluetooth in Settings";
 "SLUG-WATCH-REMOTE-RADIO" = "Bluetooth unavailable";
 "SLUG-WATCH-REMOTE-RETRYING" = "Retrying Watch Remote…";
@@ -230,8 +230,13 @@ Tap the gear for software credits and licenses.";
 "SLUG-COUNTDOWN" = "Running";
 // The host timer has crossed the red final threshold.
 "SLUG-FINAL" = "Final";
-// Starts Bluetooth discovery of iPads for the Watch remote.
-"SLUG-FIND-IPADS" = "Find nearby iPads";
+// Starts Bluetooth discovery of iPads and Macs for the Watch remote.
+"SLUG-FIND-DEVICES" = "Find iPads and Macs";
+"SLUG-LOOKING-FOR-DEVICES" = "Looking for nearby devices…";
+"SLUG-WATCH-PAIR-FAILED" = "Bluetooth pairing failed. Tap Reconnect to try again.";
+// The first placeholder is the four-digit pairing code, the second is the host name.
+"SLUG-WATCH-CONFIRM-CODE" = "Confirm %@ on %@.";
+"SLUG-WATCH-ACCESS-DECLINED" = "Access declined on %@.";
 // Performs the same operation as the host’s fast-forward button.
 "SLUG-FORWARD" = "Fast forward";
 // The host app is in the background or a dialog is covering its timer controls.
@@ -334,15 +339,15 @@ Tap the gear for software credits and licenses.";
 "SLUG-ACC-ABOUT-LABEL"                          =   "Display About Screen";
 "SLUG-ACC-ABOUT-HINT"                           =   "Selecting this button will take you to the \"About This App\" screen.";
 
-// Buttons on the iPad when a nearby Apple Watch requests permission to control the timer.
+// Buttons on the host when a nearby Apple Watch requests permission to control the timer.
 "SLUG-ACC-WATCH-PAIR-DENY-LABEL"                =   "Decline";
 "SLUG-ACC-WATCH-PAIR-DENY-HINT"                 =   "Declines this Watch’s request to control the timer.";
 "SLUG-ACC-WATCH-PAIR-ALLOW-LABEL"               =   "Allow";
-"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Lets this Watch control the timer on this iPad.";
+"SLUG-ACC-WATCH-PAIR-ALLOW-HINT"                =   "Lets this Watch control the timer on this device.";
 
-// The switch in global settings that makes this iPad available to an Apple Watch.
+// The switch in global settings that makes this device available to an Apple Watch.
 "SLUG-ACC-WATCH-REMOTE-LABEL"                   =   "Watch Remote";
-"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Allows a nearby Apple Watch to find this iPad and request control of its timer. Turning it off forgets the approved Watch.";
+"SLUG-ACC-WATCH-REMOTE-HINT"                    =   "Allows a nearby Apple Watch to find this device and request control of its timer. Turning it off forgets the approved Watch.";
 
 // Dismisses the explanation shown when the running timer toolbar is switched off.
 "SLUG-ACC-TOOLBAR-ADVISORY-OK-LABEL"            =   "OK";
@@ -486,11 +491,11 @@ Tap the gear for software credits and licenses.";
 
 "SLUG-ACC-WATCH-IPHONE-LABEL"                    =   "Paired iPhone";
 "SLUG-ACC-WATCH-IPHONE-HINT"                     =   "Selects this iPhone as the device to control.";
-"SLUG-ACC-WATCH-FIND-IPADS-LABEL"                =   "Find nearby iPads";
-"SLUG-ACC-WATCH-FIND-IPADS-HINT"                 =   "Searches for nearby iPads with Watch Remote enabled.";
-/* %@ is the short Bluetooth name advertised by a nearby iPad. */
-"SLUG-ACC-WATCH-IPAD-LABEL"                      =   "iPad, %@";
-"SLUG-ACC-WATCH-IPAD-HINT"                       =   "Connects to this iPad to control its timer.";
+"SLUG-ACC-WATCH-FIND-DEVICES-LABEL"              =   "Find iPads and Macs";
+"SLUG-ACC-WATCH-FIND-DEVICES-HINT"               =   "Searches for nearby iPads and Macs with Watch Remote enabled.";
+/* Device type (iPad or Mac), then the name advertised over Bluetooth. */
+"SLUG-ACC-WATCH-HOST-LABEL"                      =   "%@, %@";
+"SLUG-ACC-WATCH-HOST-HINT"                       =   "Connects to this device to control its timer.";
 
 // MARK: Watch Face Complications
 
@@ -527,8 +532,8 @@ Tap the gear for software credits and licenses.";
 "SLUG-BACKUP-INVALID" = "This file isn’t a valid RVT timer backup.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Restore Timer Backup?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Timers (%1$ld) · Groups (%2$ld)\nRestoring replaces your current timers and settings.";
-"SLUG-BACKUP-REMOTE-ON" = "Watch Remote will turn on. Nearby Apple Watches will be able to find this iPad and request control.";
-"SLUG-BACKUP-REMOTE-OFF" = "Watch Remote will turn off and this iPad will forget its approved Apple Watch.";
+"SLUG-BACKUP-REMOTE-ON" = "Watch Remote will turn on. Nearby Apple Watches will be able to find this device and request control.";
+"SLUG-BACKUP-REMOTE-OFF" = "Watch Remote will turn off and this device will forget its approved Apple Watch.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restore";
 "SLUG-BACKUP-RESTORED" = "Timer Backup Restored";
 "SLUG-BACKUP-RESTORE-FAILED" = "Couldn’t Restore Timer Backup";
