@@ -92,6 +92,7 @@
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Wenn du „Timer löschen“ wählst, wird der ausgewählte Timer dauerhaft aus der App entfernt.";
 "SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Gruppe %d löschen?";
 "SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "Die gesamte Gruppe und alle darin enthaltenen Timer werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.";
+"SLUG-DUPLICATE-GROUP-BUTTON-TEXT"              =   "Gruppe duplizieren";
 "SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Gesamte Gruppe löschen";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Timer";

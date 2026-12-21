@@ -92,6 +92,7 @@
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "If you select “Delete Timer”, the selected timer will be permanently removed from the app.";
 "SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Delete Group %d?";
 "SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "This permanently deletes the entire group and every timer in it. This cannot be undone.";
+"SLUG-DUPLICATE-GROUP-BUTTON-TEXT"              =   "Duplicate Group";
 "SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Delete Entire Group";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Timers";

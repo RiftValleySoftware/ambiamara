@@ -256,7 +256,6 @@ extension RiValT_Settings {
         ]
         guard lastError == nil else { throw RiValT_TimerBackup.BackupError.settingsUnavailable }
 
-        model.allTimers.forEach { $0.stop() }
         model.asArray = timerValues
         if let current = Self.watchRemoteEnabled, let enabled = preferences.watchRemoteEnabled, current != enabled {
             RiValT_BluetoothRemote.shared.setEnabled(enabled)

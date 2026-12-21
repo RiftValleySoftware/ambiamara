@@ -92,6 +92,7 @@
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Se você selecionar “Apagar temporizador”, o temporizador selecionado será removido permanentemente do app.";
 "SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Apagar o grupo %d?";
 "SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "O grupo inteiro e todos os seus temporizadores serão apagados permanentemente. Essa ação não pode ser desfeita.";
+"SLUG-DUPLICATE-GROUP-BUTTON-TEXT"              =   "Duplicar grupo";
 "SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Apagar o grupo inteiro";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Temporizadores";

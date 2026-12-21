@@ -33,6 +33,9 @@ import RVS_UIKit_Toolbox
  The user can drag timers around, by long-pressing on a timer. The timer can move within a group, or from one group to another.
  Dragging the space around the timers lifts a whole group. Drop it in the list to reorder it,
  or in Files or Finder to save a copy.
+
+ Swipe right on a row to reveal Duplicate Group. A full swipe makes the copy immediately.
+ The copy appears below the original with its first timer selected.
  
  Groups can have options specified, that apply to all timers in a group. When a timer is moved from one group to another, it adapts to the group setings for the new group.
  
@@ -110,6 +113,7 @@ import RVS_UIKit_Toolbox
  Selecting this, will bring up a confirmation alert, asking if you really want to delete the timer. If you confirm, the timer is deleted, and the next one is selected.
 
  When there is more than one group, pressing and holding the trash can asks for confirmation to delete the entire selected group.
+ Swipe left anywhere on a group to reveal its trash can. A full swipe goes straight to the same confirmation for that row.
  
  ### Play Button (Triangle)
  
@@ -311,6 +315,10 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     @IBOutlet weak var toolbarDeleteButton: UIBarButtonItem?
 
     private lazy var _trashLongPress = UILongPressGestureRecognizer(target: self, action: #selector(trashLongPressed))
+    private lazy var _groupPan = UIPanGestureRecognizer(target: self, action: #selector(swipeGroup(_:)))
+    private var _swipeStart = CGPoint.zero
+    private var _groupSwipe: GroupSwipe?
+
     private lazy var _deleteGroupAction = UIAccessibilityCustomAction(name: "SLUG-DELETE-GROUP-BUTTON-TEXT".localizedVariant) { [weak self] _ in
         self?.confirmGroupDeletion() ?? false
     }
@@ -436,6 +444,13 @@ extension RiValT_GroupEditor_ViewController {
         self.collectionView?.addGestureRecognizer(doubleTapper)
         self.rowDoubleTapRecognizer = doubleTapper
 
+        // Trackpad swipes reveal row actions. A click and drag still lifts the group or timer.
+        self._groupPan.delegate = self
+        self._groupPan.maximumNumberOfTouches = 1
+        self._groupPan.allowedScrollTypesMask = .all
+        self.collectionView?.addGestureRecognizer(self._groupPan)
+        self.collectionView?.panGestureRecognizer.require(toFail: self._groupPan)
+
         // The collection view owns individual timer drags. Its parent handles the row backgrounds.
         let groupDrag = UIDragInteraction(delegate: self)
         groupDrag.isEnabled = true
@@ -520,6 +535,7 @@ extension RiValT_GroupEditor_ViewController {
      - parameter inIsAnimated: True, if the disappearance is animated.
      */
     override func viewWillDisappear(_ inIsAnimated: Bool) {
+        self.closeGroupSwipe()
         self.finishGroupDrag(commit: false)
         RiValT_Settings.ephemeralFirstTime = false
         self._lastScrollPos = collectionView?.contentOffset
@@ -635,6 +651,7 @@ extension RiValT_GroupEditor_ViewController {
      - parameter inCoordinator: The coordinator object.
      */
     override func viewWillTransition(to inSize: CGSize, with inCoordinator: any UIViewControllerTransitionCoordinator) {
+        self.closeGroupSwipe()
         self.finishGroupDrag(commit: false)
         super.viewWillTransition(to: inSize, with: inCoordinator)
         guard self.presentedIPadSettings == nil else { return }
@@ -784,6 +801,13 @@ extension RiValT_GroupEditor_ViewController {
             let section = NSCollectionLayoutSection(group: group)
             
             let background = NSCollectionLayoutDecorationItem.background(elementKind: SectionBackgroundView.reuseIdentifier)
+            if let swipe = self?._groupSwipe, swipe.section == inSection {
+                if swipe.action == .duplicate {
+                    background.contentInsets.leading = swipe.reveal
+                } else {
+                    background.contentInsets.trailing = swipe.reveal
+                }
+            }
             if self?.insertionPreviewSection == inSection {
                 let height = RiValT_BaseCollectionCell.itemSize.heightDimension.dimension + 1
                 section.contentInsets.top = height
@@ -792,6 +816,10 @@ extension RiValT_GroupEditor_ViewController {
             section.decorationItems = [background]
             section.visibleItemsInvalidationHandler = { [weak self] items, _, _ in
                 guard let self else { return }
+                if let swipe = self._groupSwipe, swipe.section == inSection {
+                    swipe.apply(to: items)
+                    return
+                }
                 guard let drag = self._groupDrag, let destination = drag.destination else {
                     self.applyTimerDropLayout(to: items, in: inSection)
                     return
@@ -878,7 +906,16 @@ extension RiValT_GroupEditor_ViewController {
         inCell.isAccessibilityElement = true
         inCell.accessibilityLabel = String(format: "SLUG-ACC-COLLECTION-TIMER-FORMAT-LABEL".localizedVariant, inIndexPath.item + 1, inIndexPath.section + 1)
         inCell.accessibilityTraits = inTimer.isSelected ? [.button, .selected] : .button
-        inCell.accessibilityCustomActions = self.groupAccessibilityActions(for: inTimer)
+        var actions = self.groupAccessibilityActions(for: inTimer)
+        if let group = inTimer.group {
+            for action in GroupAction.allCases where action == .duplicate || self.timerModel.count > 1 {
+                actions.append(UIAccessibilityCustomAction(name: action.title) { [weak self, weak group] _ in
+                    guard let group else { return false }
+                    return self?.performGroupAction(action, on: group) ?? false
+                })
+            }
+        }
+        inCell.accessibilityCustomActions = actions
     }
 
     /// Refreshes the selection in place so the drag can capture the existing views.
@@ -910,6 +947,7 @@ extension RiValT_GroupEditor_ViewController {
      This updates the collection view snapshot. Reloading also refreshes cells whose timer contents or selection changed.
      */
     func updateSnapshot(reloadingData: Bool = false) {
+        self.closeGroupSwipe()
         var snapshot = NSDiffableDataSourceSnapshot<Int, RiValT_TimerArray_Placeholder>()
         for (sectionIndex, group) in self.timerModel.enumerated() {
             snapshot.appendSections([sectionIndex])
@@ -1061,20 +1099,24 @@ extension RiValT_GroupEditor_ViewController {
         }
     }
 
-    /// Confirms the group by number and deletes that same group if it is still selected.
+    /// A swipe or VoiceOver row action targets that row without changing the selection.
     @discardableResult
-    private func confirmGroupDeletion() -> Bool {
-        guard self.presentedViewController == nil, self.timerModel.count > 1,
-              let group = self.timerModel.selectedGroup, let index = group.index else { return false }
+    private func confirmGroupDeletion(of target: TimerGroup? = nil) -> Bool {
+        self.closeGroupSwipe()
+        guard self.presentedViewController == nil, !self.isReorderingTimers, self.timerModel.count > 1,
+              let group = target ?? self.timerModel.selectedGroup, group.model === self.timerModel, let index = group.index else { return false }
 
         let title = String.localizedStringWithFormat("SLUG-DELETE-GROUP-CONFIRM-HEADER".localizedVariant, index + 1)
         let alert = UIAlertController(title: title, message: "SLUG-DELETE-GROUP-CONFIRM-MESSAGE".localizedVariant, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "SLUG-CANCEL-BUTTON-TEXT".localizedVariant, style: .cancel))
         alert.addAction(UIAlertAction(title: "SLUG-DELETE-GROUP-BUTTON-TEXT".localizedVariant, style: .destructive) { [weak self] _ in
-            guard let self, self.timerModel.removeSelectedGroup(group) else { return }
+            guard let self, group.index == index else { return }
+            let wasSelected = group.isSelected
+            let removed = target == nil ? self.timerModel.removeSelectedGroup(group) : self.timerModel.removeGroup(group)
+            guard removed else { return }
             self.updateSettings()
             self.updateSnapshot(reloadingData: true)
-            if let indexPath = self.timerModel.selectedTimer?.indexPath {
+            if wasSelected, let indexPath = self.timerModel.selectedTimer?.indexPath {
                 self.collectionView?.scrollToItem(at: indexPath, at: [], animated: false)
             }
         })
@@ -1147,6 +1189,10 @@ extension RiValT_GroupEditor_ViewController {
         popover.permittedArrowDirections = .up
         popover.backgroundColor = RiValT_GroupEditor_PopoverBackgroundView.fillColor
         popover.popoverBackgroundViewClass = RiValT_GroupEditor_PopoverBackgroundView.self
+        // Catalyst hosts the popover in a separate window, outside the main window's drop target.
+        if let scene = sourceView.window?.windowScene?.delegate as? RiValT_SceneDelegate {
+            controller.view.addInteraction(UIDropInteraction(delegate: scene))
+        }
         self.present(controller, animated: true)
     }
 
@@ -1339,16 +1385,200 @@ extension RiValT_GroupEditor_ViewController {
 }
 
 /* ###################################################################################################################################### */
-// MARK: Moving a whole group
+// MARK: Group swipe actions
 /* ###################################################################################################################################### */
+extension RiValT_GroupEditor_ViewController {
+    private enum GroupAction: CaseIterable {
+        case duplicate, delete
+
+        var sign: CGFloat { self == .duplicate ? 1 : -1 }
+        var color: UIColor { self == .duplicate ? .systemBlue : .systemRed }
+        var symbol: String { self == .duplicate ? "plus.square.on.square" : "trash.fill" }
+        var title: String {
+            (self == .duplicate ? "SLUG-DUPLICATE-GROUP-BUTTON-TEXT" : "SLUG-DELETE-GROUP-BUTTON-TEXT").localizedVariant
+        }
+    }
+
+    /// A button tap, a full swipe and a VoiceOver action all target the same group.
+    @discardableResult
+    private func performGroupAction(_ action: GroupAction, on group: TimerGroup) -> Bool {
+        switch action {
+        case .delete:
+            return confirmGroupDeletion(of: group)
+        case .duplicate:
+            closeGroupSwipe()
+            guard presentedViewController == nil, !isReorderingTimers, timerModel.duplicateGroup(group) else { return false }
+            impactHaptic()
+            updateSettings()
+            updateSnapshot(reloadingData: true)
+            if let path = timerModel.selectedTimer?.indexPath, let collectionView {
+                collectionView.scrollToItem(at: path, at: [], animated: false)
+                collectionView.layoutIfNeeded()
+                UIAccessibility.post(notification: .layoutChanged, argument: collectionView.cellForItem(at: path))
+            }
+            return true
+        }
+    }
+
+    /// Each row spans several collection cells and a decoration, so the action belongs to the section.
+    private struct GroupSwipe {
+        static let actionWidth = RiValT_BaseCollectionCell.itemSize.widthDimension.dimension
+        let action: GroupAction
+        let group: TimerGroup
+        let section: Int
+        let row: CGRect
+        let overlay: UIControl
+        let button: UIButton
+        var distance: CGFloat = 0
+        var reveal: CGFloat { min(distance, Self.actionWidth) }
+
+        /// Make room for the action before sliding the timers away on a full swipe.
+        func apply(to items: [any NSCollectionLayoutVisibleItem]) {
+            let selected = group.isSelected
+            let availableWidth = row.width - reveal - (selected ? SectionBackgroundView.endcapWidth : 0)
+            let columns = group.count + (selected && !group.isFull ? 1 : 0)
+            let scale = min(1, availableWidth / (CGFloat(columns) * Self.actionWidth))
+            let leading = action == .duplicate ? reveal : 0
+            let slide = action.sign * (distance - reveal)
+            for item in items {
+                if item.representedElementCategory == .cell {
+                    let offset = leading + item.center.x * (scale - 1) + slide
+                    item.transform = CGAffineTransform(translationX: offset, y: 0).scaledBy(x: scale, y: scale)
+                } else {
+                    item.transform = CGAffineTransform(translationX: slide, y: 0)
+                }
+            }
+        }
+    }
+
+    /// Catalyst can report movement before the first trackpad velocity sample.
+    private var swipeDirection: CGPoint {
+        let velocity = _groupPan.velocity(in: collectionView)
+        return velocity == .zero ? _groupPan.translation(in: collectionView) : velocity
+    }
+
+    @objc private func swipeGroup(_ pan: UIPanGestureRecognizer) {
+        guard let collectionView else { return }
+        if pan.state == .began {
+            // UIKit resets translation when the pan wins. Keep the initial travel on short timer tiles.
+            let point = pan.location(in: collectionView)
+            let start = pan.numberOfTouches > 0 ? _swipeStart : point
+            guard collectionView.bounds.inset(by: collectionView.adjustedContentInset).contains(start),
+                  let section = (0..<timerModel.count).first(where: {
+                      guard let row = groupFrame(at: $0) else { return false }
+                      return start.y >= row.minY && start.y < row.maxY
+                  }), let row = groupFrame(at: section) else {
+                closeGroupSwipe()
+                return
+            }
+            if _groupSwipe?.section != section {
+                closeGroupSwipe()
+                let action: GroupAction = swipeDirection.x > 0 ? .duplicate : .delete
+                guard action == .duplicate || timerModel.count > 1 else { return }
+                showGroupSwipe(action, for: section, row: row, in: collectionView)
+            }
+            // Reversing a swipe on an open row closes it without triggering the opposite action.
+            guard let swipe = _groupSwipe else { return }
+            let travel = pan.numberOfTouches > 0 ? point.x - start.x : pan.translation(in: collectionView).x
+            pan.setTranslation(CGPoint(x: travel + swipe.action.sign * swipe.distance, y: 0), in: collectionView)
+        }
+        guard let swipe = _groupSwipe else { return }
+        let distance = min(collectionView.bounds.width, max(0, swipe.action.sign * pan.translation(in: collectionView).x))
+        switch pan.state {
+        case .began, .changed:
+            layoutGroupSwipe(distance)
+        case .ended:
+            let velocity = swipe.action.sign * pan.velocity(in: collectionView).x
+            // Require deliberate travel even for a fast flick. A flick back cancels.
+            let threshold = velocity > 300 ? GroupSwipe.actionWidth / 3 : GroupSwipe.actionWidth / 2
+            if distance < threshold || velocity < -300 {
+                closeGroupSwipe(animated: true)
+            } else if distance >= min(collectionView.bounds.width * 0.6, 260) {
+                performGroupAction(swipe.action, on: swipe.group)
+            } else {
+                UIView.animate(withDuration: 0.2) { self.layoutGroupSwipe(GroupSwipe.actionWidth) }
+            }
+        default:
+            closeGroupSwipe()
+        }
+    }
+
+    private func showGroupSwipe(_ action: GroupAction, for section: Int, row: CGRect, in collectionView: UICollectionView) {
+        // Catch taps outside the action so closing a row can't also edit or start a timer.
+        let overlay = UIControl(frame: collectionView.bounds)
+        overlay.addAction(UIAction { [weak self] _ in self?.closeGroupSwipe(animated: true) }, for: .touchUpInside)
+        let group = timerModel[section]
+        let rowFrame = overlay.convert(row, from: collectionView)
+        if !group.isSelected {
+            let highlight = UIView(frame: rowFrame)
+            highlight.isUserInteractionEnabled = false
+            highlight.backgroundColor = action.color.withAlphaComponent(0.12)
+            highlight.layer.cornerRadius = SectionBackgroundView.rowCornerRadius
+            overlay.addSubview(highlight)
+        }
+        var configuration = UIButton.Configuration.filled()
+        configuration.image = UIImage(systemName: action.symbol)
+        configuration.baseBackgroundColor = action.color
+        configuration.baseForegroundColor = .white
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = SectionBackgroundView.rowCornerRadius
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self, weak group] _ in
+            guard let group else { return }
+            self?.performGroupAction(action, on: group)
+        })
+        button.accessibilityLabel = action.title
+        overlay.addSubview(button)
+        collectionView.addSubview(overlay)
+        rowDoubleTapRecognizer?.isEnabled = false
+        _groupSwipe = GroupSwipe(action: action, group: group, section: section, row: rowFrame, overlay: overlay, button: button)
+    }
+
+    private func layoutGroupSwipe(_ distance: CGFloat) {
+        _groupSwipe?.distance = distance
+        guard let swipe = _groupSwipe, let collectionView else { return }
+        let width = max(distance, GroupSwipe.actionWidth)
+        let x = swipe.action == .duplicate ? distance - width : swipe.overlay.bounds.maxX - distance
+        swipe.button.frame = CGRect(x: x, y: swipe.row.minY, width: width, height: swipe.row.height).insetBy(dx: 3, dy: 2)
+        collectionView.collectionViewLayout.invalidateLayout()
+        collectionView.layoutIfNeeded()
+    }
+
+    private func closeGroupSwipe(animated: Bool = false) {
+        guard let swipe = _groupSwipe else { return }
+        UIView.animate(withDuration: animated ? 0.2 : 0) {
+            self.layoutGroupSwipe(0)
+        } completion: { _ in
+            swipe.overlay.removeFromSuperview()
+        }
+        _groupSwipe = nil
+        rowDoubleTapRecognizer?.isEnabled = true
+    }
+}
+
 extension RiValT_GroupEditor_ViewController: UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === _groupPan else { return true }
+        guard let collectionView, !isReorderingTimers, !collectionView.hasActiveDrag,
+              presentedViewController == nil else { return false }
+        let direction = swipeDirection
+        return abs(direction.x) > abs(direction.y) && (direction.x > 0 || timerModel.count > 1 || _groupSwipe != nil)
+    }
+
     /// Consume holds even in the last group so releasing cannot trigger a single-timer deletion prompt.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === self._groupPan {
+            guard touch.type != .indirectPointer else { return false }
+            self._swipeStart = touch.location(in: collectionView)
+            return true
+        }
         guard gestureRecognizer === _trashLongPress, let toolbar, let item = toolbarDeleteButton, item.isEnabled else { return false }
         return item.frame(in: toolbar)?.contains(touch.location(in: toolbar)) == true
     }
 }
 
+/* ###################################################################################################################################### */
+// MARK: Moving a whole group
+/* ###################################################################################################################################### */
 extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
     /// Returns the layout rectangle of the group decoration at a section index.
     private func groupFrame(at section: Int) -> CGRect? {
@@ -1359,7 +1589,7 @@ extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
 
     /// The space beside a group's timers is draggable even if this is the only group.
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
-        guard let collectionView, let model = timerModel, !isReorderingTimers, !collectionView.hasActiveDrag else { return [] }
+        guard _groupSwipe == nil, let collectionView, let model = timerModel, !isReorderingTimers, !collectionView.hasActiveDrag else { return [] }
         let point = session.location(in: collectionView)
         if let path = collectionView.indexPathForItem(at: point), model.isValid(indexPath: path) { return [] }
         guard collectionView.bounds.inset(by: collectionView.adjustedContentInset).contains(point),
@@ -1504,7 +1734,7 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDragDelegate {
                         at inIndexPath: IndexPath
     ) -> [UIDragItem] {
         let firstColumn = IndexPath(item: 0, section: inIndexPath.section)
-        guard self._groupDrag == nil, self._timerDragSession == nil, 1 < self.timerModel.allTimers.count,
+        guard self._groupSwipe == nil, self._groupDrag == nil, self._timerDragSession == nil, 1 < self.timerModel.allTimers.count,
               let timer = self.timerModel.getTimer(at: inIndexPath),
               let firstColumnCenter = inCollectionView.layoutAttributesForItem(at: firstColumn)?.center.x
         else { return [] }
@@ -1720,6 +1950,7 @@ extension RiValT_GroupEditor_ViewController: UIScrollViewDelegate {
      - parameter inScrollView: The collection view (as a scroll view).
      */
     func scrollViewWillBeginDragging(_ inScrollView: UIScrollView) {
+        self.closeGroupSwipe()
         self._initialContentOffset = inScrollView.contentOffset
     }
     

@@ -501,6 +501,11 @@ extension RiValT_RunningTimer_ContainerViewController {
     override func viewWillDisappear(_ inIsAnimated: Bool) {
         self.navigationController?.isNavigationBarHidden = false
         super.viewWillDisappear(inIsAnimated)
+        // A confirmed file import can pop straight to the Group Editor without going through stopHit().
+        if self.isMovingFromParent {
+            self.timer?.tickHandler = nil
+            self.timer?.transitionHandler = nil
+        }
         self.timer?.stop()
         self._soundPlayer.stop()
         self._autoHideTimer?.invalidate()

@@ -65,9 +65,8 @@ class RiValT_SceneDelegate: UIResponder, UIWindowSceneDelegate {
      */
     func scene(_ inScene: UIScene, willConnectTo: UISceneSession, options: UIScene.ConnectionOptions) {
         Self.sceneDelegateInstance = self
-        if UIDevice.current.userInterfaceIdiom == .pad || ProcessInfo.processInfo.isMacCatalystApp {
-            window?.addInteraction(UIDropInteraction(delegate: self))
-        }
+        // Keep the same target as the navigation stack changes, including the full-screen timer and alarm.
+        window?.addInteraction(UIDropInteraction(delegate: self))
         handleURLs(options.urlContexts)
     }
     
@@ -124,17 +123,22 @@ class RiValT_SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private func enqueue(_ request: OpenRequest) {
         // A file launch takes precedence over automatically editing a lone timer.
         RiValT_Settings.ephemeralFirstTime = false
-        if let popover = window?.rootViewController?.presentedViewController as? RiValT_GroupEditor_Popover {
-            popover.dismiss(animated: true)
-        }
         pendingFiles.append(request)
         presentPendingFiles()
+    }
+
+    /// Files or Finder can retain focus during a drop onto a visible window.
+    private var canPresentFile: Bool {
+        guard let scene = window?.windowScene else { return false }
+        if scene.activationState == .foregroundActive { return true }
+        if case .dropped = pendingFiles.first { return scene.activationState == .foregroundInactive }
+        return false
     }
 
     /// Coordinate provider reads off the main thread. Never dismiss a running timer or
     /// replace an existing confirmation just because a file was opened.
     private func presentPendingFiles() {
-        guard !pendingFiles.isEmpty, importTask == nil, window?.windowScene?.activationState == .foregroundActive else { return }
+        guard !pendingFiles.isEmpty, importTask == nil, canPresentFile else { return }
         importTask = Task { [weak self] in
             while let request = self?.pendingFiles.first {
                 let file = await request.read()
@@ -154,10 +158,16 @@ class RiValT_SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private var filePresenter: UIViewController? {
-        guard window?.windowScene?.activationState == .foregroundActive,
+        guard canPresentFile,
               let navigation = window?.rootViewController as? UINavigationController,
-              navigation.presentedViewController == nil, navigation.transitionCoordinator == nil,
-              let top = navigation.topViewController,
+              navigation.transitionCoordinator == nil else { return nil }
+        // Leave any alert above Settings in place until the user answers it.
+        if let popover = navigation.presentedViewController as? RiValT_GroupEditor_Popover,
+           popover.presentedViewController == nil, !popover.isBeingDismissed {
+            popover.dismiss(animated: true)
+            return nil
+        }
+        guard navigation.presentedViewController == nil, let top = navigation.topViewController,
               top.viewIfLoaded?.window != nil, top.presentedViewController == nil else { return nil }
         return top
     }

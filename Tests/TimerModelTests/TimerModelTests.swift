@@ -65,6 +65,36 @@ class TimerModelTests: XCTestCase {
         XCTAssertEqual(filename, "01-low-beep.mp3")
     }
 
+    func testBackupLoadedDuringCountdownOrAlarmStopsAndDetachesOldTimers() {
+        let source = TimerModel()
+        let preset = source.createNewTimerAtEndOf(group: 0)
+        preset.startingTimeInSeconds = 90
+        preset.isSelected = true
+        let preferences = RiValT_TimerBackup.Preferences(startTimerImmediately: false, displayToolbar: true,
+                                                        autoHideToolbar: false, oneTapEditing: true, combineTimers: false)
+        let backup = RiValT_TimerBackup(model: source, preferences: preferences)
+        for alarming in [false, true] {
+            let model = TimerModel()
+            let previous = model.createNewTimerAtEndOf(group: 0)
+            previous.startingTimeInSeconds = 60
+            previous.isSelected = true
+            previous.tickHandler = { _ in }
+            previous.transitionHandler = { _, _, _ in }
+            previous.start()
+            if alarming { previous.end() }
+            XCTAssertTrue(alarming ? previous.isTimerInAlarm : previous.isTimerRunning)
+
+            model.asArray = backup.persistentTimerModel
+
+            XCTAssertEqual(previous.timerMode, .stopped)
+            XCTAssertNil(previous.tickHandler)
+            XCTAssertNil(previous.transitionHandler)
+            XCTAssertNil(previous.group)
+            XCTAssertEqual(model.selectedTimer?.startingTimeInSeconds, 90)
+            XCTAssertEqual(model.selectedTimer?.timerMode, .stopped)
+        }
+    }
+
     func testTimerBackupRejectsUnsupportedVersionAndInvalidPreset() throws {
         let model = TimerModel()
         model.createNewTimerAtEndOf(group: 0)
@@ -393,6 +423,70 @@ class TimerModelTests: XCTestCase {
         XCTAssertEqual(timers.map(\.startingTimeInSeconds), [600, 120, 30])
     }
 
+    func testDuplicateWholeGroupPreservesSettingsAndSelectsIndependentCopy() {
+        let model = TimerModel()
+        let first = model.createNewTimerAtEndOf(group: 0)
+        first.startingTimeInSeconds = 600
+        first.warningTimeInSeconds = 90
+        first.finalTimeInSeconds = 15
+        first.currentTime = 30
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 120
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 45
+        model.createNewTimerAtEndOf(group: 0)
+        let source = model[0]
+        source.displayType = .stoplights
+        source.soundType = .soundVibrate(soundFileName: "01-low-beep.mp3")
+        source.transitionSoundFilename = "Beep-001.mp3"
+        let other = model.createNewTimerAtEndOf(group: 1)
+        other.isSelected = true
+
+        XCTAssertTrue(model.duplicateGroup(source))
+        let copy = model[1]
+        XCTAssertEqual(model.count, 3)
+        XCTAssertIdentical(model[0], source)
+        XCTAssertIdentical(model[2].first, other)
+        XCTAssertEqual(Set(model.map(\.id)).count, 3)
+        XCTAssertEqual(Set(model.allTimers.map(\.id)).count, 9)
+        XCTAssertEqual(model.allTimers.filter(\.isSelected).map(\.id), [copy[0].id])
+        XCTAssertTrue(copy.allSatisfy { $0.group === copy && $0.timerMode == .stopped })
+        XCTAssertEqual(copy.map(\.currentTime), [600, 120, 45, 0])
+        XCTAssertEqual(first.currentTime, 30)
+
+        let reloaded = TimerModel()
+        reloaded.asArray = model.asArray
+        for group in [copy, reloaded[1]] {
+            XCTAssertEqual(group.id, copy.id)
+            XCTAssertEqual(group.map(\.id), copy.map(\.id))
+            XCTAssertEqual(group.map(\.startingTimeInSeconds), source.map(\.startingTimeInSeconds))
+            XCTAssertEqual(group.map(\.warningTimeInSeconds), source.map(\.warningTimeInSeconds))
+            XCTAssertEqual(group.map(\.finalTimeInSeconds), source.map(\.finalTimeInSeconds))
+            XCTAssertEqual(group.displayType, .stoplights)
+            XCTAssertEqual(group.transitionSoundFilename, "Beep-001.mp3")
+            guard case .soundVibrate(let alarm) = group.soundType else { return XCTFail("Missing alarm mode") }
+            XCTAssertEqual(alarm, "01-low-beep.mp3")
+        }
+        XCTAssertIdentical(reloaded.selectedTimer, reloaded[1].first)
+        copy[0].startingTimeInSeconds = 10
+        copy.soundType = .none
+        XCTAssertEqual(first.startingTimeInSeconds, 600)
+        guard case .soundVibrate = source.soundType else { return XCTFail("Original alarm changed") }
+    }
+
+    func testDuplicateOnlyGroupAndRejectRemovedSource() {
+        let model = TimerModel()
+        let timer = model.createNewTimerAtEndOf(group: 0)
+        timer.isSelected = true
+        let source = model[0]
+        source.soundType = .vibrate
+        XCTAssertTrue(model.duplicateGroup(source))
+        XCTAssertTrue(model[1].isSelected)
+        guard case .vibrate = model[1].soundType else { return XCTFail("Missing vibration") }
+        XCTAssertTrue(model.removeGroup(source))
+        XCTAssertFalse(model.duplicateGroup(source))
+        XCTAssertEqual(model.count, 1)
+        XCTAssertTrue(model[0].isSelected)
+    }
+
     func testRemoveSelectedGroup() {
         let model = TimerModel()
         for section in 0..<3 {
@@ -415,6 +509,30 @@ class TimerModelTests: XCTestCase {
         XCTAssertIdentical(model.selectedTimer, groups[2].first)
         XCTAssertFalse(model.removeSelectedGroup(groups[2]))
         XCTAssertEqual(model.count, 1)
+        XCTAssertEqual(model.allTimers.count, 2)
+    }
+
+    func testDeleteUnselectedGroupPreservesSelectedTimer() {
+        let model = TimerModel()
+        for section in 0..<3 {
+            model.createNewTimerAtEndOf(group: section)
+            model.createNewTimerAtEndOf(group: section)
+        }
+        let groups = Array(model)
+        let selected = groups[1][1]
+        selected.isSelected = true
+        weak let removedTimer = groups[0][1]
+
+        XCTAssertTrue(model.removeGroup(groups[0]))
+        XCTAssertNil(removedTimer)
+        XCTAssertNil(groups[0].model)
+        XCTAssertEqual(model.map(\.id), [groups[1].id, groups[2].id])
+        XCTAssertIdentical(model.selectedTimer, selected)
+        XCTAssertEqual(selected.indexPath, IndexPath(item: 1, section: 0))
+        XCTAssertFalse(model.removeGroup(groups[0]))
+        XCTAssertTrue(model.removeGroup(groups[2]))
+        XCTAssertFalse(model.removeGroup(groups[1]))
+        XCTAssertIdentical(model.selectedTimer, selected)
         XCTAssertEqual(model.allTimers.count, 2)
     }
 

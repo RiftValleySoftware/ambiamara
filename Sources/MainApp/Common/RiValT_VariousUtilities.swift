@@ -177,7 +177,7 @@ class SectionBackgroundView: UICollectionReusableView {
     /**
      The width of the group endcap.
      */
-    private static let _endcapWidthInDisplayUnits = CGFloat(40)
+    static let endcapWidth = CGFloat(40)
     
     /* ################################################################## */
     /**
@@ -286,7 +286,7 @@ class SectionBackgroundView: UICollectionReusableView {
         super.layoutSubviews()
         // Keep the endcap pinned even when this decoration is laid out inside a drag animation.
         UIView.performWithoutAnimation {
-            let width = Self._endcapWidthInDisplayUnits
+            let width = Self.endcapWidth
             self._groupNumberLabel.frame = CGRect(x: self.bounds.maxX - width, y: self.bounds.minY, width: width, height: self.bounds.height)
         }
         self._gradientImageView?.removeFromSuperview()
@@ -304,7 +304,7 @@ class SectionBackgroundView: UICollectionReusableView {
         guard let model = RiValT_AppDelegate.appDelegateInstance?.timerModel,
               let group = model.selectedTimer?.group else { return }
         if 1 < group.count || 1 < model.count {
-            frame.size.width -= Self._endcapWidthInDisplayUnits
+            frame.size.width -= Self.endcapWidth
         }
         self._gradientImageView?.removeFromSuperview()
         let isDarkMode = myController?.isDarkMode ?? false

@@ -92,6 +92,7 @@
 "SLUG-DELETE-CONFIRM-MESSAGE"                   =   "Se scegli «Elimina timer», il timer selezionato verrà rimosso definitivamente dall’app.";
 "SLUG-DELETE-GROUP-CONFIRM-HEADER"              =   "Eliminare il gruppo %d?";
 "SLUG-DELETE-GROUP-CONFIRM-MESSAGE"             =   "Il gruppo e tutti i suoi timer verranno eliminati definitivamente. Questa azione è irreversibile.";
+"SLUG-DUPLICATE-GROUP-BUTTON-TEXT"              =   "Duplica gruppo";
 "SLUG-DELETE-GROUP-BUTTON-TEXT"                 =   "Elimina l’intero gruppo";
 "SLUG-TIMERS"                                   =   "RVT";
 "SLUG-TIMERS-BACK"                              =   "Timer";

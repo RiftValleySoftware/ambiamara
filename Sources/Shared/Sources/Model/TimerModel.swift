@@ -96,7 +96,11 @@ extension TimerModel {
      */
     var asArray: [[[String: any Hashable]]] {
         get { return self._groups.map { $0.asArray } }
-        set { self._groups = newValue.map { TimerGroup(container: self, dictionary: $0) } }
+        set {
+            // A backup can replace the model while the previous timer is counting down or alarming.
+            self._groups.forEach(discardGroup)
+            self._groups = newValue.map { TimerGroup(container: self, dictionary: $0) }
+        }
     }
     
     /* ############################################################## */
@@ -295,12 +299,35 @@ extension TimerModel {
         return timerContainer
     }
 
-    /// Removes the confirmed group and selects the first timer in the preceding group, or in the next group when deleting the first.
-    func removeSelectedGroup(_ group: TimerGroup) -> Bool {
-        guard count > 1, group.isSelected, let index = _groups.firstIndex(where: { $0 === group }),
-              let nextTimer = _groups[index == 0 ? 1 : index - 1].first else { return false }
+    /// Inserts an independent, stopped copy after the source, preserving the order and settings of its presets.
+    @discardableResult
+    func duplicateGroup(_ group: TimerGroup) -> Bool {
+        guard !group.isEmpty, let index = _groups.firstIndex(where: { $0 === group }) else { return false }
+        let copy = TimerGroup(container: self)
+        copy.displayType = group.displayType
+        copy.soundType = group.soundType
+        copy.transitionSoundFilename = group.transitionSoundFilename
+        copy._timers = group.map { timer in
+            Timer(group: copy, startingTimeInSeconds: timer.startingTimeInSeconds,
+                  warningTimeInSeconds: timer.warningTimeInSeconds, finalTimeInSeconds: timer.finalTimeInSeconds)
+        }
+        _groups.insert(copy, at: index + 1)
+        copy.first?.isSelected = true
+        return true
+    }
 
-        nextTimer.isSelected = true
+    /// A toolbar confirmation applies only while the same group is selected.
+    func removeSelectedGroup(_ group: TimerGroup) -> Bool {
+        group.isSelected && removeGroup(group)
+    }
+
+    /// Swiping another row leaves the selected timer intact. Deleting the selection moves it to a neighbor.
+    func removeGroup(_ group: TimerGroup) -> Bool {
+        guard count > 1, let index = _groups.firstIndex(where: { $0 === group }) else { return false }
+        if group.isSelected {
+            guard let nextTimer = _groups[index == 0 ? 1 : index - 1].first else { return false }
+            nextTimer.isSelected = true
+        }
         _groups.remove(at: index)
         discardGroup(group)
         return true

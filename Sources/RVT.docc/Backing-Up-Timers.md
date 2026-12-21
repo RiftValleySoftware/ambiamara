@@ -4,9 +4,9 @@ Move a timer setup between installations or keep a copy for later.
 
 ## Open a saved file
 
-Tap a group or backup in Files on iPhone or iPad, or double-click it in Finder on Mac. On iPad and Mac, you can also drag a file from Files or Finder onto the RVT window. To replace a group, select it before you drag. The location where you drop the file doesn't change the selection.
+Tap a group or backup in Files on iPhone or iPad, or double-click it in Finder on Mac. You can also drag either file onto any RVT screen, even while a countdown is running or an alarm is sounding. To replace a group, select it before you drag. The location where you drop the file doesn't change the selection.
 
-RVT validates each file and presents the same choices as the in-app picker. You can cancel and return to the current screen with your timers unchanged. Confirming an import from the running timer screen stops the countdown and returns to the Group Editor.
+RVT validates each file and presents the same choices as the in-app picker. A countdown or alarm continues while you decide. **Cancel** leaves it alone. Confirming an import or restore stops the countdown or alarm and returns to the Group Editor.
 
 ## Move a single group
 
