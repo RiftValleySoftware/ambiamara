@@ -73,11 +73,13 @@ class RiValT_SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /* ################################################################## */
     /// The remote can accept controls again when the timer's scene becomes active.
     func sceneDidBecomeActive(_ inScene: UIScene) {
+        RiValT_BluetoothRemote.shared.timerSceneDidBecomeActive(inScene)
         RiValT_AppDelegate.appDelegateInstance?.watchDelegate.publishCurrentSnapshot()
         presentPendingFiles()
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
+        RiValT_BluetoothRemote.shared.timerSceneDidDisconnect(scene)
         importTask?.cancel()
         importTask = nil
         pendingFiles.removeAll()

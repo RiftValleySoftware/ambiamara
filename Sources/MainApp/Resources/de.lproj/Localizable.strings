@@ -211,6 +211,11 @@ Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-WATCH-REMOTE-RADIO" = "Bluetooth nicht verfügbar";
 "SLUG-WATCH-REMOTE-RETRYING" = "Verbindung zur Apple Watch wird erneut versucht …";
 
+// Reset RVT approval on the host without disabling discovery.
+"SLUG-WATCH-RESET-REMOTE" = "Watch-Steuerung zurücksetzen";
+"SLUG-WATCH-RESET-REMOTE-MESSAGE" = "Freigabe für die Apple Watch löschen und die Watch-Steuerung neu starten? Timer und Bluetooth-Systemeinstellungen bleiben unverändert.";
+"SLUG-WATCH-RESET-PAIRING" = "Kopplung zurücksetzen";
+
 // MARK: Watch App
 
 "SLUG-ACTION-REQURED" = "AKTION ERFORDERLICH";
@@ -234,6 +239,14 @@ Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-FIND-DEVICES" = "iPads und Macs suchen";
 "SLUG-LOOKING-FOR-DEVICES" = "Suche nach Geräten in der Nähe…";
 "SLUG-WATCH-PAIR-FAILED" = "Bluetooth-Kopplung fehlgeschlagen. Tippe auf „Neu verbinden“, um es noch einmal zu versuchen.";
+"SLUG-WATCH-PAIR-TIMEOUT" = "Zeitüberschreitung. Öffne RVT und prüfe, ob „Steuerung per Apple Watch“ aktiviert ist.";
+"SLUG-WATCH-REMOTE-UNAVAILABLE" = "Verbindung verloren. Prüfe „Steuerung per Apple Watch“ in RVT. Neuer Versuch…";
+"SLUG-WATCH-PAIR-CANCELLED" = "Verbindung abgebrochen.";
+"SLUG-WATCH-PAIR-CANCEL-HINT" = "Bricht den Verbindungsversuch ab. Das Gerät bleibt ausgewählt.";
+// %@ is the selected Mac or iPad.
+"SLUG-WATCH-RESET-PAIRING-MESSAGE" = "%@ in RVT vergessen und zum iPhone wechseln? Du kannst später erneut nach dem Gerät suchen.";
+"SLUG-WATCH-FORGET" = "Vergessen";
+"SLUG-WATCH-FORGET-MESSAGE" = "%@ in RVT vergessen? Du kannst später erneut nach dem Gerät suchen.";
 // The first placeholder is the four-digit pairing code, the second is the host name.
 "SLUG-WATCH-CONFIRM-CODE" = "Bestätige %@ auf %@.";
 "SLUG-WATCH-ACCESS-DECLINED" = "Zugriff auf %@ abgelehnt.";

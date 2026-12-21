@@ -9,7 +9,7 @@ import Foundation
 /// The encrypted Bluetooth channel identifiers and message framing shared by iPad, Mac and Watch.
 enum RiValT_BluetoothRemotePacket {
     /// A distinct advertised service identifies the host even if Bluetooth omits its local name.
-    enum HostKind: String, CaseIterable {
+    enum HostKind: String, CaseIterable, Codable {
         case iPad = "ipad"
         case mac
 

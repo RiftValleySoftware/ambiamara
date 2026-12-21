@@ -218,10 +218,20 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
             checkbox.sendActions(for: .valueChanged)
         }, for: .touchUpInside)
 
+        let reset = WrappingLabelButton(type: .system)
+        reset.setTitle("SLUG-WATCH-RESET-REMOTE".localizedVariant, for: .normal)
+        reset.setTitleColor(.accent, for: .normal)
+        reset.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        reset.titleLabel?.adjustsFontForContentSizeCategory = true
+        reset.titleLabel?.textAlignment = .center
+        reset.accessibilityHint = "SLUG-WATCH-RESET-REMOTE-MESSAGE".localizedVariant
+        reset.addAction(UIAction { [weak self] _ in self?.confirmRemoteReset() }, for: .touchUpInside)
+
         let hint = "SLUG-ACC-WATCH-REMOTE-HINT".localizedVariant
-        watchStatusObserver = remote.$hostingIssue.combineLatest(remote.$connectedWatchName).sink { [weak self, weak label, weak checkbox] issue, watchName in
+        watchStatusObserver = remote.$hostingIssue.combineLatest(remote.$connectedWatchName).sink { [weak self, weak label, weak checkbox, weak reset] issue, watchName in
             let status = issue ?? watchName
             let name = remote.isEnabled ? " (\(remote.hostName))" : ""
+            reset?.isHidden = !remote.isEnabled
             label?.setTitle(status ?? "SLUG-WATCH-REMOTE".localizedVariant + name, for: .normal)
             checkbox?.accessibilityLabel = "SLUG-ACC-WATCH-REMOTE-LABEL".localizedVariant + name
             checkbox?.accessibilityHint = status.map { "\(hint) \($0)" } ?? hint
@@ -238,6 +248,7 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
         // Let the Watch Remote row grow independently when its text wraps.
         stack.distribution = .fill
         stack.insertArrangedSubview(row, at: index)
+        stack.insertArrangedSubview(reset, at: index + 1)
         stack.addSubview(separator)
         NSLayoutConstraint.activate([
             separator.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -248,6 +259,18 @@ class RiValT_Settings_ViewController: RiValT_GroupEditor_Popover {
             checkbox.widthAnchor.constraint(equalToConstant: 26),
             checkbox.heightAnchor.constraint(equalTo: checkbox.widthAnchor)
         ])
+    }
+
+    /// Keep the Bluetooth name and all timers when revoking a Watch's approval.
+    private func confirmRemoteReset() {
+        let alert = UIAlertController(title: "SLUG-WATCH-RESET-REMOTE".localizedVariant,
+                                      message: "SLUG-WATCH-RESET-REMOTE-MESSAGE".localizedVariant,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "SLUG-CANCEL-BUTTON-TEXT".localizedVariant, style: .cancel))
+        alert.addAction(UIAlertAction(title: "SLUG-WATCH-RESET-PAIRING".localizedVariant, style: .destructive) { _ in
+            RiValT_BluetoothRemote.shared.resetPairing()
+        })
+        present(alert, animated: true)
     }
 
     /* ############################################################## */

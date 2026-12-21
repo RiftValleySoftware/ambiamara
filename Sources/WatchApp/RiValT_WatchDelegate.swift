@@ -20,6 +20,7 @@
 
 import Foundation
 import WatchConnectivity
+import WatchKit
 
 /// The host owns the timer. A Watch sends explicit, expiring commands against a state it has seen.
 @MainActor
@@ -67,6 +68,8 @@ final class RiValT_WatchDelegate: NSObject {
     private var active = false
     /// The identifier of the single request currently in flight.
     private var pendingID: String?
+    /// A reply already in flight when the wrist was raised can update the face, but cannot re-enable controls.
+    private var requestBeforeWake: String?
     // BLE exchanges are serial. Preserve the exact state the wearer saw if a tap overlaps a read.
     /// A control intent kept with the host state the wearer saw while a poll was in flight.
     private struct PendingCommand {
@@ -136,6 +139,8 @@ extension RiValT_WatchDelegate {
         active = value
         if bluetooth.usesBluetooth {
             if active {
+                bluetooth.checkPairingDeadline()
+                requestBeforeWake = pendingID
                 canReachHost = false
                 updateHandler?()
                 refresh()
@@ -227,9 +232,10 @@ extension RiValT_WatchDelegate {
     /// An explicit retry may reactivate a failed session or retry the selected host's approval.
     func reconnect() {
         guard active else { return }
+        let retryLink = connectionFailed || !bluetooth.isConnected
         connectionFailed = false
         if bluetooth.usesBluetooth {
-            bluetooth.retryConnection()
+            if retryLink { bluetooth.retryConnection() }
         } else if let session, session.activationState == .notActivated && !activatingSession {
             activatingSession = true
             session.activate()
@@ -295,7 +301,7 @@ extension RiValT_WatchDelegate {
             }
         }
         if bluetooth.usesBluetooth {
-            bluetooth.request(packet, reply: response, failure: failure)
+            bluetooth.request(packet, watchName: WKInterfaceDevice.current().name, reply: response, failure: failure)
         } else {
             session?.sendMessage(packet, replyHandler: response, errorHandler: { _ in failure() })
         }
@@ -359,7 +365,7 @@ extension RiValT_WatchDelegate {
         }
         connectionFailed = false
         isUpdateInProgress = false
-        canReachHost = true
+        canReachHost = id != requestBeforeWake
         if wasCommand { commandRejected = reply["accepted"] as? Bool != true }
         if let intent = waitingForPoll {
             waitingForPoll = nil
@@ -372,7 +378,7 @@ extension RiValT_WatchDelegate {
         }
         pendingPauseRemaining = nil
         updateHandler?()
-        if needsRefresh || hasMoreGroups { refresh() } else { scheduleRefresh(in: 3) }
+        if needsRefresh || hasMoreGroups { refresh() } else { scheduleRefresh(in: state.interactiveRefreshInterval) }
     }
 
     /// Keep background execution until the main actor has stored the delivered snapshot.

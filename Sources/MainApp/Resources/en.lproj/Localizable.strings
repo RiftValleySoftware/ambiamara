@@ -211,6 +211,11 @@ Tap the gear for software credits and licenses.";
 "SLUG-WATCH-REMOTE-RADIO" = "Bluetooth unavailable";
 "SLUG-WATCH-REMOTE-RETRYING" = "Retrying Watch Remote…";
 
+// Reset RVT approval on the host without disabling discovery.
+"SLUG-WATCH-RESET-REMOTE" = "Reset Watch Remote";
+"SLUG-WATCH-RESET-REMOTE-MESSAGE" = "Forget the approved Watch and restart Watch Remote? Timers and system Bluetooth settings stay unchanged.";
+"SLUG-WATCH-RESET-PAIRING" = "Reset Pairing";
+
 // MARK: Watch App
 
 "SLUG-ACTION-REQURED" = "ACTION REQUIRED";
@@ -234,6 +239,14 @@ Tap the gear for software credits and licenses.";
 "SLUG-FIND-DEVICES" = "Find iPads and Macs";
 "SLUG-LOOKING-FOR-DEVICES" = "Looking for nearby devices…";
 "SLUG-WATCH-PAIR-FAILED" = "Bluetooth pairing failed. Tap Reconnect to try again.";
+"SLUG-WATCH-PAIR-TIMEOUT" = "Connection timed out. Open RVT and check that Watch Remote is on.";
+"SLUG-WATCH-REMOTE-UNAVAILABLE" = "Connection lost. Check Watch Remote in RVT. Retrying…";
+"SLUG-WATCH-PAIR-CANCELLED" = "Connection canceled.";
+"SLUG-WATCH-PAIR-CANCEL-HINT" = "Stops connecting and keeps the device selected.";
+// %@ is the selected Mac or iPad.
+"SLUG-WATCH-RESET-PAIRING-MESSAGE" = "Forget %@ in RVT and switch to iPhone? You can find the device again later.";
+"SLUG-WATCH-FORGET" = "Forget";
+"SLUG-WATCH-FORGET-MESSAGE" = "Forget %@ in RVT? You can find the device again later.";
 // The first placeholder is the four-digit pairing code, the second is the host name.
 "SLUG-WATCH-CONFIRM-CODE" = "Confirm %@ on %@.";
 "SLUG-WATCH-ACCESS-DECLINED" = "Access declined on %@.";

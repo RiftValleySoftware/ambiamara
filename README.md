@@ -44,7 +44,9 @@ The `RVT` target uses Apple’s [`UIKit`](https://developer.apple.com/documentat
 
 RVT Remote is a SwiftUI companion embedded in the iOS app. It connects to the paired iPhone through WatchConnectivity and to a nearby iPad or Mac over Bluetooth. The Watch app embeds the WidgetKit complication extension.
 
-To control a Mac or iPad, turn on **Watch Remote** in RVT’s settings on that device. On the Watch, open **Timer device**, choose **Find iPads and Macs**, and select the name shown in settings. Compare the codes and choose **Allow** on the Mac or iPad if they match.
+To control a Mac or iPad, turn on **Watch Remote** in RVT’s settings on that device. On the Watch, open **Timer device**, choose **Find iPads and Macs**, and select the device. The Watch may show its Bluetooth name. Compare the codes and choose **Allow** on the Mac or iPad if they match.
+
+Once connected, the device appears below **iPhone** in **Timer device**. Tap a saved device to switch to it, or swipe left and confirm **Forget** to remove its shortcut. Turning off **Watch Remote** on a host clears its approval and keeps the shortcut on the Watch.
 
 Close settings before using the remote. On Mac, leave the RVT window open. The approved Watch can control the timer while another app, including a full-screen presentation, has focus. On iPhone and iPad, keep RVT in the foreground.
 

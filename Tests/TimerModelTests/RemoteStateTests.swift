@@ -53,6 +53,298 @@ final class RemoteStateTests: XCTestCase {
         XCTAssertEqual(Kind.mac.complicationSource(id: id), "mac-\(id.uuidString)")
     }
 
+    /// Keep saved-host tests separate from the app's Bluetooth preferences.
+    private func remoteDefaults() throws -> UserDefaults {
+        let suite = "RemoteStateTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
+    private func testLink(_ defaults: UserDefaults, timeout: TimeInterval = 60) -> RiValT_BluetoothRemote {
+        RiValT_BluetoothRemote(defaults: defaults, pairingTimeout: timeout, makeManager: { _ in nil })
+    }
+
+    func testSavedHostsSurvivePhoneSelectionAndRelaunchWithoutDiscovery() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults)
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Office")
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "Office")
+        let otherMac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Office")
+        for device in [mac, pad, otherMac, pad] {
+            link.selectDevice(device)
+            link.receivedReady(from: device.id)
+        }
+        link.selectPhone()
+        var managerRequested = false
+        let restored = RiValT_BluetoothRemote(defaults: defaults) { _ in
+            managerRequested = true
+            return nil
+        }
+        XCTAssertFalse(restored.usesBluetooth)
+        XCTAssertEqual(restored.savedDevices, [mac, pad, otherMac])
+        XCTAssertFalse(managerRequested)
+        restored.selectDevice(mac)
+        XCTAssertTrue(managerRequested)
+        XCTAssertFalse(restored.isBrowsing)
+        XCTAssertTrue(restored.isPairing)
+        XCTAssertEqual(restored.selectedDeviceID, mac.id)
+        XCTAssertEqual(restored.selectedDeviceKind, .mac)
+        restored.cancelPairing()
+        XCTAssertEqual(testLink(defaults).savedDevices, [mac, pad, otherMac])
+    }
+
+    func testOnlyTheCurrentApprovedHostIsAddedAndEachAppearsOnce() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults)
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac-1234")
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        link.selectDevice(mac)
+        link.selectDevice(pad)
+        link.receivedReady(from: mac.id)
+        XCTAssertTrue(link.isPairing)
+        XCTAssertTrue(link.savedDevices.isEmpty)
+        link.cancelPairing()
+        link.receivedReady(from: pad.id)
+        XCTAssertFalse(link.isConnected)
+        XCTAssertTrue(testLink(defaults).savedDevices.isEmpty)
+        let renamed = RiValT_BluetoothRemote.Device(id: mac.id, kind: .mac, name: "Desk")
+        for host in [mac, renamed] {
+            link.selectDevice(host)
+            link.receivedReady(from: host.id)
+        }
+        XCTAssertEqual(testLink(defaults).savedDevices, [renamed])
+    }
+
+    func testUpgradePreservesLastBluetoothShortcutEvenWhenUsingPhone() throws {
+        for kind in RiValT_BluetoothRemote.HostKind.allCases {
+            let defaults = try remoteDefaults()
+            let device = RiValT_BluetoothRemote.Device(id: UUID(), kind: kind, name: "Host")
+            defaults.set(device.id.uuidString, forKey: "remote.iPadID")
+            defaults.set(device.name, forKey: "remote.iPadName")
+            if kind == .mac { defaults.set(kind.rawValue, forKey: "remote.hostKind") }
+            let link = testLink(defaults)
+            XCTAssertEqual(link.savedDevices, [device])
+            XCTAssertFalse(link.usesBluetooth)
+            link.forgetDevice(device.id)
+            XCTAssertNil(link.selectedDeviceID)
+            XCTAssertTrue(testLink(defaults).savedDevices.isEmpty)
+        }
+    }
+
+    func testForgettingOneHostLeavesOtherDevicesAndTheirConnectionsAlone() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults)
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac")
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        for device in [mac, pad] {
+            link.selectDevice(device)
+            link.receivedReady(from: device.id)
+        }
+        link.forgetDevice(mac.id)
+        XCTAssertEqual(link.selectedDeviceID, pad.id)
+        XCTAssertTrue(link.isConnected)
+        XCTAssertEqual(testLink(defaults).savedDevices, [pad])
+        link.selectDevice(mac)
+        link.receivedReady(from: mac.id)
+        link.resetPairing()
+        XCTAssertFalse(link.usesBluetooth)
+        XCTAssertEqual(testLink(defaults).savedDevices, [pad])
+    }
+
+    func testCancelKeepsTheSelectedMacAndStopsTheAttempt() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults)
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac-1234")
+        link.selectDevice(mac)
+        XCTAssertTrue(link.isPairing)
+        link.cancelPairing()
+        XCTAssertFalse(link.isPairing)
+        XCTAssertFalse(link.isConnected)
+        XCTAssertFalse(link.isBrowsing)
+        XCTAssertTrue(link.usesBluetooth)
+        let saved = RiValT_BluetoothRemote(defaults: defaults)
+        XCTAssertEqual(saved.selectedDeviceID, mac.id)
+        XCTAssertEqual(saved.hostName, mac.name)
+        XCTAssertEqual(saved.selectedDeviceKind, .mac)
+        link.selectDevice(mac)
+        XCTAssertTrue(link.isPairing)
+        link.cancelPairing()
+    }
+
+    func testResetForgetsOnlyTheBluetoothSelectionAndReturnsToPhone() throws {
+        let defaults = try remoteDefaults()
+        defaults.set("preserve", forKey: "unrelated")
+        let link = testLink(defaults)
+        link.selectDevice(.init(id: UUID(), kind: .mac, name: "Mac-1234"))
+        var changedToPhone = false
+        link.onConnectionChange = { [weak link] in
+            changedToPhone = link?.usesBluetooth == false && link?.selectedDeviceID == nil
+        }
+        link.resetPairing()
+        XCTAssertTrue(changedToPhone)
+        XCTAssertFalse(link.isPairing)
+        XCTAssertTrue(link.devices.isEmpty)
+        XCTAssertTrue(link.status.isEmpty)
+        let saved = RiValT_BluetoothRemote(defaults: defaults)
+        XCTAssertFalse(saved.usesBluetooth)
+        XCTAssertNil(saved.selectedDeviceID)
+        XCTAssertNil(saved.selectedDeviceName)
+        XCTAssertNil(defaults.object(forKey: "remote.hostKind"))
+        XCTAssertEqual(defaults.string(forKey: "unrelated"), "preserve")
+    }
+
+    func testUnansweredPairingTimesOutAndCanBeReset() throws {
+        let link = testLink(try remoteDefaults(), timeout: 0.01)
+        let device = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "RVT-1234")
+        link.selectDevice(device)
+        let timedOut = expectation(description: "No approval received")
+        link.onConnectionChange = { timedOut.fulfill() }
+        wait(for: [timedOut], timeout: 2)
+        link.onConnectionChange = nil
+        XCTAssertFalse(link.isPairing)
+        XCTAssertFalse(link.isConnected)
+        XCTAssertEqual(link.selectedDeviceID, device.id)
+        XCTAssertEqual(link.status, NSLocalizedString("SLUG-WATCH-PAIR-TIMEOUT", comment: ""))
+        link.resetPairing()
+        XCTAssertFalse(link.usesBluetooth)
+    }
+
+    func testWakingOrRelaunchingCannotExtendTheOriginalPairingDeadline() throws {
+        let defaults = try remoteDefaults()
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac")
+        var link = testLink(defaults)
+        link.selectDevice(mac)
+        link.receivedReady(from: mac.id)
+        XCTAssertNil(link.pairingExpiresAt)
+        link.hostBecameUnavailable(mac.id)
+        let expiry = try XCTUnwrap(link.pairingExpiresAt)
+        for remaining in [45.0, 20.0, 1.0] {
+            link.checkPairingDeadline(at: expiry.addingTimeInterval(-remaining))
+            link.hostBecameUnavailable(mac.id)
+            link = testLink(defaults)
+            link.activate()
+            XCTAssertEqual(link.pairingExpiresAt, expiry)
+            XCTAssertTrue(link.isPairing)
+        }
+        link.checkPairingDeadline(at: expiry)
+        XCTAssertFalse(link.isPairing)
+        XCTAssertNil(link.pairingExpiresAt)
+        XCTAssertEqual(link.status, NSLocalizedString("SLUG-WATCH-PAIR-TIMEOUT", comment: ""))
+        link.receivedReady(from: mac.id)
+        XCTAssertFalse(link.isConnected)
+        XCTAssertEqual(link.savedDevices, [mac])
+    }
+
+    func testExpiredAttemptDoesNotRestartOnLaunchAndOnlyExplicitRetryGetsANewMinute() throws {
+        let defaults = try remoteDefaults()
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        let link = testLink(defaults, timeout: 0.01)
+        link.selectDevice(pad)
+        let timedOut = expectation(description: "Expired before relaunch")
+        link.onConnectionChange = { timedOut.fulfill() }
+        wait(for: [timedOut], timeout: 2)
+        let restored = testLink(defaults)
+        restored.activate()
+        XCTAssertFalse(restored.isPairing)
+        XCTAssertTrue(restored.isRecovering)
+        XCTAssertEqual(restored.status, NSLocalizedString("SLUG-WATCH-PAIR-TIMEOUT", comment: ""))
+        restored.retryConnection()
+        XCTAssertTrue(restored.isPairing)
+        XCTAssertGreaterThan(try XCTUnwrap(restored.pairingExpiresAt).timeIntervalSinceNow, 59)
+        restored.receivedReady(from: pad.id)
+        XCTAssertTrue(restored.isConnected)
+        XCTAssertNil(restored.pairingExpiresAt)
+    }
+
+    func testUnavailableSavedHostCanBeRetriedAfterSwitchingToAnotherDevice() throws {
+        let defaults = try remoteDefaults()
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac")
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        let link = testLink(defaults, timeout: 0.01)
+        for device in [mac, pad] {
+            link.selectDevice(device)
+            link.receivedReady(from: device.id)
+        }
+        for (offline, available) in [(mac, pad), (pad, mac)] {
+            link.selectDevice(offline)
+            link.receivedReady(from: offline.id)
+            link.hostBecameUnavailable(offline.id)
+            XCTAssertTrue(link.isRecovering)
+            XCTAssertTrue(link.isPairing)
+            XCTAssertFalse(link.isConnected)
+            XCTAssertEqual(link.status, NSLocalizedString("SLUG-WATCH-REMOTE-UNAVAILABLE", comment: ""))
+            let timedOut = expectation(description: "Remote disabled on \(offline.name)")
+            link.onConnectionChange = { timedOut.fulfill() }
+            wait(for: [timedOut], timeout: 2)
+            link.onConnectionChange = nil
+            XCTAssertFalse(link.isConnected)
+            XCTAssertFalse(link.isPairing)
+            XCTAssertTrue(link.isRecovering)
+            XCTAssertEqual(testLink(defaults).savedDevices, [mac, pad])
+            link.selectDevice(available)
+            link.receivedReady(from: offline.id)
+            XCTAssertFalse(link.isConnected)
+            link.receivedReady(from: available.id)
+            link.hostBecameUnavailable(offline.id)
+            XCTAssertFalse(link.isRecovering)
+            XCTAssertTrue(link.isConnected)
+            link.selectDevice(offline)
+            link.receivedReady(from: offline.id)
+            XCTAssertTrue(link.isConnected)
+            XCTAssertFalse(link.isBrowsing)
+            XCTAssertEqual(link.savedDevices, [mac, pad])
+        }
+    }
+
+    func testSwitchingBeforeReconnectDeadlineCancelsRecoveryForTheOldHost() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults, timeout: 0.01)
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac")
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        for device in [mac, pad] {
+            link.selectDevice(device)
+            link.receivedReady(from: device.id)
+        }
+        link.hostBecameUnavailable(pad.id)
+        link.selectDevice(mac)
+        link.receivedReady(from: mac.id)
+        let deadline = expectation(description: "Old iPad deadline passed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { deadline.fulfill() }
+        wait(for: [deadline], timeout: 2)
+        XCTAssertTrue(link.isConnected)
+        XCTAssertFalse(link.isRecovering)
+        XCTAssertEqual(link.selectedDeviceID, mac.id)
+        XCTAssertEqual(link.savedDevices, [mac, pad])
+    }
+
+    func testManualReconnectRetainsSavedHostsAndWaitsForFreshApproval() throws {
+        let defaults = try remoteDefaults()
+        let link = testLink(defaults)
+        let pad = RiValT_BluetoothRemote.Device(id: UUID(), kind: .iPad, name: "iPad")
+        let mac = RiValT_BluetoothRemote.Device(id: UUID(), kind: .mac, name: "Mac")
+        for device in [pad, mac] {
+            link.selectDevice(device)
+            link.receivedReady(from: device.id)
+        }
+        link.hostBecameUnavailable(mac.id)
+        link.cancelPairing()
+        link.browse()
+        link.retryConnection()
+        XCTAssertFalse(link.isBrowsing)
+        XCTAssertTrue(link.isPairing)
+        XCTAssertFalse(link.isConnected)
+        XCTAssertTrue(link.usesBluetooth)
+        XCTAssertEqual(link.selectedDeviceID, mac.id)
+        XCTAssertEqual(testLink(defaults).savedDevices, [pad, mac])
+        link.receivedReady(from: pad.id)
+        XCTAssertFalse(link.isConnected)
+        link.receivedReady(from: mac.id)
+        XCTAssertTrue(link.isConnected)
+        XCTAssertEqual(link.savedDevices, [pad, mac])
+        XCTAssertNil(link.pairingExpiresAt)
+    }
+
     func testDelayedSnapshotMatchesHostSecondAndThresholds() {
         let state = sample(deadline: deadline)
         // The host sent 12. Even if it arrives later, the Watch uses the host's original deadline.
@@ -68,6 +360,45 @@ final class RemoteStateTests: XCTestCase {
         XCTAssertEqual(state.remaining(at: afterExpiry), 0)
         XCTAssertNotEqual(state.phase(at: afterExpiry), .alarm, "Only the host knows whether the next timer started.")
         XCTAssertNotEqual(state.complicationPhase(at: afterExpiry), .alarm)
+    }
+
+    func testInteractiveReadoutWaitsForWarningAndFinalConfirmation() {
+        let running = sample(deadline: deadline)
+        let warning = deadline.addingTimeInterval(-8)
+        let final = deadline.addingTimeInterval(-3)
+        XCTAssertFalse(running.needsPhaseConfirmation(at: warning.addingTimeInterval(-0.01)))
+        XCTAssertTrue(running.needsPhaseConfirmation(at: warning))
+        XCTAssertTrue(running.needsPhaseConfirmation(at: final))
+        XCTAssertEqual(running.phase, .countdown)
+        XCTAssertEqual(running.interactiveRefreshInterval, 1)
+        let yellow = sample(phase: .warning, remaining: 8, deadline: deadline)
+        XCTAssertFalse(yellow.needsPhaseConfirmation(at: warning))
+        XCTAssertTrue(yellow.needsPhaseConfirmation(at: final))
+        let red = sample(phase: .final, remaining: 3, deadline: deadline)
+        XCTAssertFalse(red.needsPhaseConfirmation(at: final))
+        XCTAssertTrue(red.needsPhaseConfirmation(at: deadline))
+        XCTAssertEqual(running.complicationPhase(at: final), .final)
+    }
+
+    func testHostResetOrPauseCancelsBothPredictedTransitions() {
+        for phase in [Remote.Phase.ready, .paused] {
+            let stopped = sample(phase: phase, remaining: 12)
+            for seconds in [8.0, 3.0, 0.0, -1.0] {
+                let date = deadline.addingTimeInterval(-seconds)
+                XCTAssertFalse(stopped.needsPhaseConfirmation(at: date))
+                XCTAssertEqual(stopped.displayRemaining(at: date), 12)
+            }
+            XCTAssertEqual(stopped.interactiveRefreshInterval, 3)
+        }
+    }
+
+    func testWatchChecksForHandoffAtActiveDeadlineEvenWithLaterTimers() {
+        var running = sample(phase: .final, remaining: 3, deadline: deadline)
+        running.followingDuration = 120
+        XCTAssertEqual(running.displayRemaining(at: deadline), 120)
+        XCTAssertFalse(running.needsPhaseConfirmation(at: deadline.addingTimeInterval(-0.1)))
+        XCTAssertTrue(running.needsPhaseConfirmation(at: deadline))
+        XCTAssertTrue(running.needsPhaseConfirmation(at: deadline.addingTimeInterval(1)))
     }
 
     func testHostCanScheduleAnAlarmOnTheComplicationAtTheFinalDeadline() throws {

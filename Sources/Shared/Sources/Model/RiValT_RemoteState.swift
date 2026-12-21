@@ -226,6 +226,15 @@ enum RiValT_RemoteState {
             return .countdown
         }
 
+        /// A deadline can predict when to ask for a new phase. Only the host confirms the change.
+        func needsPhaseConfirmation(at date: Date) -> Bool {
+            guard phase.isCounting, let deadline else { return false }
+            return date >= deadline || phase(at: date) != phase
+        }
+
+        /// Back up change notifications with faster checks while the open Watch shows a live timer.
+        var interactiveRefreshInterval: TimeInterval { phase.isCounting ? 1 : 3 }
+
         /// Shows a scheduled alarm on the face while the Watch awaits the host's next sample.
         func complicationPhase(at date: Date) -> Phase {
             if complicationAlarmAtDeadline == true, timerID != nil, (followingDuration ?? 0) == 0,

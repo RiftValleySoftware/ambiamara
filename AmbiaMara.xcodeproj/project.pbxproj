@@ -24,6 +24,7 @@
 		8C858ED6D4D9426D84D98C51 /* RVTGroup.png in Resources */ = {isa = PBXBuildFile; fileRef = 4EAE5FF0486B46559E3EB6FE /* RVTGroup.png */; };
 		8F6FBC4BAF7542B8838237D8 /* RiValT_BluetoothRemotePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */; };
 		924802ACB3F84719ABC1CD10 /* RiValT_BluetoothRemotePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 428F68ABEF4241749B4F93AE /* RiValT_BluetoothRemotePacket.swift */; };
+		92670BA003414433B87BAB27 /* RiValT_BluetoothRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E653B3C32745CF9A6A105A /* RiValT_BluetoothRemote.swift */; };
 		942A2007CE4046D1B76E7142 /* RiValT_RemoteState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D9036B1A9E41D2B1EF6F16 /* RiValT_RemoteState.swift */; };
 		A11111111111111111111101 /* RiValT_ComplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11111111111111111111100 /* RiValT_ComplicationState.swift */; };
 		A11111111111111111111102 /* RiValT_ComplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11111111111111111111100 /* RiValT_ComplicationState.swift */; };
@@ -1292,6 +1293,7 @@
 				7971B929111F406C8576B009 /* RiValT_TimerBackup.swift in Sources */,
 				D92737EBCA9C4E988DA46AC7 /* RemoteStateTests.swift in Sources */,
 				924802ACB3F84719ABC1CD10 /* RiValT_BluetoothRemotePacket.swift in Sources */,
+				92670BA003414433B87BAB27 /* RiValT_BluetoothRemote.swift in Sources */,
 				942A2007CE4046D1B76E7142 /* RiValT_RemoteState.swift in Sources */,
 				A11111111111111111111108 /* RiValT_ComplicationState.swift in Sources */,
 				D4C665D72DAE6C3600A0316D /* TimerEngine.swift in Sources */,
@@ -1418,7 +1420,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
 				"ENABLE_RESOURCE_ACCESS_BLUETOOTH[sdk=macosx*]" = YES;
@@ -1464,7 +1466,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/MainApp/Meta/RVT.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
 				"ENABLE_RESOURCE_ACCESS_BLUETOOTH[sdk=macosx*]" = YES;
@@ -1509,7 +1511,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1555,7 +1557,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Tests/TimerEngineTestHarness/TimerEngine.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = P53V4JS928;
@@ -1809,7 +1811,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1849,7 +1851,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchApp/WatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_PREVIEWS = YES;
@@ -1888,7 +1890,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1926,7 +1928,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_ENTITLEMENTS = Sources/WatchComplications/WatchComplications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3114;
+				CURRENT_PROJECT_VERSION = 3115;
 				DEVELOPMENT_TEAM = KSAUGZFWP2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;

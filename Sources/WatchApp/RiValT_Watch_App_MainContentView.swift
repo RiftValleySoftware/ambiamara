@@ -134,12 +134,14 @@ struct RiValT_Watch_App_MainContentView: View {
         }
     }
 
-    /// Renders the displayed countdown and its controls, and polls the host again after expiry.
+    /// Ask the host to confirm color changes as well as timer handoffs.
     private func readout(_ snapshot: Snapshot, at date: Date) -> some View {
         let seconds = self.model.pendingPauseRemaining ?? snapshot.displayRemaining(at: date)
-        let awaitingHost = snapshot.deadline.map { $0 <= date } ?? false
+        let awaitingHost = snapshot.needsPhaseConfirmation(at: date)
+        let phase = snapshot.phase
         let updating = awaitingHost || self.model.isSendingCommand
-        let phase = snapshot.phase(at: date)
+        // Warning and Final don't invalidate Pause. Only a handoff or pending command blocks it.
+        let controlsDisabled = self.model.isSendingCommand || (snapshot.deadline.map { $0 <= date } ?? false)
         let primary = [Operation.pause, .resume, .start].first(where: snapshot.commands.contains)
         let position = String(format: watchText("SLUG-TIMER-POSITION"), locale: .current,
                               snapshot.groupNumber, snapshot.timerNumber, snapshot.groupSize)
@@ -196,7 +198,7 @@ struct RiValT_Watch_App_MainContentView: View {
                     .accessibilityLabel(primary.spokenLabel)
                     .accessibilityValue(self.model.isSendingCommand ? watchText("SLUG-SYNCING") : "")
                     .accessibilityHint(primary.spokenHint)
-                    .disabled(updating)
+                    .disabled(controlsDisabled)
                 }
                 Button {
                     self.sheet = .controls
@@ -215,7 +217,7 @@ struct RiValT_Watch_App_MainContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            if let primary, !updating {
+            if let primary, !controlsDisabled {
                 // The visible buttons handle their own taps ahead of this background.
                 Color.clear
                     .contentShape(Rectangle())
@@ -240,6 +242,7 @@ struct RiValT_Watch_App_MainContentView: View {
     /// Shows connection or timer setup instructions and actions when no live countdown is available.
     private var connectionView: some View {
         let host = self.hostName
+        let showRecovery = self.bluetooth.usesBluetooth && (!self.bluetooth.isConnected || self.model.connectionFailed)
         let instruction: String
         if let snapshot = self.model.snapshot {
             let key: String
@@ -277,7 +280,21 @@ struct RiValT_Watch_App_MainContentView: View {
                 if self.model.snapshot?.selectableGroups?.isEmpty == false {
                     Button(watchText("SLUG-WATCH-SELECT-GROUP")) { self.sheet = .groups }
                 }
-                if self.model.isConnecting {
+                if self.bluetooth.isPairing {
+                    Button(role: .cancel) {
+                        self.bluetooth.cancelPairing()
+                    } label: {
+                        HStack {
+                            Text(watchText("SLUG-CANCEL-BUTTON-TEXT"))
+                            if let end = self.bluetooth.pairingExpiresAt {
+                                Text(timerInterval: min(.now, end)...end, countsDown: true)
+                                    .monospacedDigit()
+                                    .fixedSize()
+                            }
+                        }
+                    }
+                    .accessibilityHint("SLUG-WATCH-PAIR-CANCEL-HINT")
+                } else if self.model.isConnecting {
                     ProgressView()
                         .accessibilityHidden(true)
                 } else {
@@ -288,9 +305,23 @@ struct RiValT_Watch_App_MainContentView: View {
                     .accessibilityHint(self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == nil
                                        ? Text("SLUG-ACC-WATCH-FIND-DEVICES-HINT") : Text("SLUG-ACC-WATCH-RECONNECT-HINT"))
                 }
-                Button(watchText("SLUG-TIMER-DEVICE")) { self.sheet = .devices }
-                    .accessibilityLabel("SLUG-ACC-WATCH-DEVICE-LABEL")
-                    .accessibilityHint("SLUG-ACC-WATCH-DEVICE-HINT")
+                if self.bluetooth.isRecovering || self.model.connectionFailed {
+                    // Offer another host even while the previous one is still retrying.
+                    Text(watchText("SLUG-TIMER-DEVICE")).font(.headline)
+                    DeviceShortcuts(alternativesOnly: true) { }
+                    Button(watchText("SLUG-FIND-DEVICES")) {
+                        self.sheet = .devices
+                        self.bluetooth.browse()
+                    }
+                    .accessibilityHint("SLUG-ACC-WATCH-FIND-DEVICES-HINT")
+                } else {
+                    Button(watchText("SLUG-TIMER-DEVICE")) { self.sheet = .devices }
+                        .accessibilityLabel("SLUG-ACC-WATCH-DEVICE-LABEL")
+                        .accessibilityHint("SLUG-ACC-WATCH-DEVICE-HINT")
+                }
+                if showRecovery {
+                    ResetPairingButton { self.sheet = .devices }
+                }
             }
         }
     }
@@ -440,15 +471,76 @@ private struct GroupPicker: View {
     }
 }
 
-/// Lets the wearer choose the paired iPhone or discover and select a nearby iPad or Mac.
-private struct DevicePicker: View {
-    /// The transport exposing device results, selection, and pairing status.
+/// A reset forgets RVT's selected device without changing the system Bluetooth pairing.
+private struct ResetPairingButton: View {
     @ObservedObject private var bluetooth = RiValT_BluetoothRemote.shared
-    /// Dismisses the device picker after the wearer selects a host.
+    @State private var confirming = false
+    let onReset: () -> Void
+
+    var body: some View {
+        Button(watchText("SLUG-WATCH-RESET-PAIRING"), role: .destructive) {
+            confirming = true
+        }
+        .alert(watchText("SLUG-WATCH-RESET-PAIRING"), isPresented: $confirming) {
+            Button(watchText("SLUG-WATCH-RESET-PAIRING"), role: .destructive) {
+                bluetooth.resetPairing()
+                onReset()
+            }
+            Button(watchText("SLUG-CANCEL-BUTTON-TEXT"), role: .cancel) { }
+        } message: {
+            Text(verbatim: String(format: watchText("SLUG-WATCH-RESET-PAIRING-MESSAGE"), bluetooth.hostName))
+        }
+    }
+}
+
+/// One saved shortcut or nearby device. Swiping a saved row forgets only that host.
+private struct TimerDeviceRow: View {
+    @ObservedObject private var bluetooth = RiValT_BluetoothRemote.shared
+    @State private var confirming = false
+    let device: RiValT_BluetoothRemote.Device
+    let canForget: Bool
     let close: () -> Void
 
     var body: some View {
-        List {
+        let selected = bluetooth.usesBluetooth && bluetooth.selectedDeviceID == device.id
+        Button {
+            bluetooth.selectDevice(device)
+            close()
+        } label: {
+            Label(device.name, systemImage: selected ? "checkmark" : device.kind.symbol)
+        }
+        .accessibilityLabel(String(format: watchText("SLUG-ACC-WATCH-HOST-LABEL"), device.kind.displayName, device.name))
+        .accessibilityHint("SLUG-ACC-WATCH-HOST-HINT")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .swipeActions(allowsFullSwipe: false) {
+            if canForget {
+                Button(role: .destructive) {
+                    confirming = true
+                } label: {
+                    Label(watchText("SLUG-WATCH-FORGET"), systemImage: "trash")
+                }
+            }
+        }
+        .alert(watchText("SLUG-WATCH-FORGET"), isPresented: $confirming) {
+            Button(watchText("SLUG-WATCH-FORGET"), role: .destructive) {
+                bluetooth.forgetDevice(device.id)
+            }
+            Button(watchText("SLUG-CANCEL-BUTTON-TEXT"), role: .cancel) { }
+        } message: {
+            let key = selected ? "SLUG-WATCH-RESET-PAIRING-MESSAGE" : "SLUG-WATCH-FORGET-MESSAGE"
+            Text(verbatim: String(format: watchText(key), device.name))
+        }
+    }
+}
+
+/// Both the picker and the recovery screen can switch directly to a saved timer.
+private struct DeviceShortcuts: View {
+    @ObservedObject private var bluetooth = RiValT_BluetoothRemote.shared
+    let alternativesOnly: Bool
+    let close: () -> Void
+
+    var body: some View {
+        if bluetooth.usesBluetooth || !alternativesOnly {
             Button {
                 self.bluetooth.selectPhone()
                 self.close()
@@ -458,6 +550,23 @@ private struct DevicePicker: View {
             .accessibilityLabel("SLUG-ACC-WATCH-IPHONE-LABEL")
             .accessibilityHint("SLUG-ACC-WATCH-IPHONE-HINT")
             .accessibilityAddTraits(self.bluetooth.usesBluetooth ? [] : .isSelected)
+        }
+        ForEach(bluetooth.savedDevices) { device in
+            if !alternativesOnly || !bluetooth.usesBluetooth || bluetooth.selectedDeviceID != device.id {
+                TimerDeviceRow(device: device, canForget: !alternativesOnly, close: close)
+            }
+        }
+    }
+}
+
+/// The paired iPhone and saved hosts are available before starting a new search.
+private struct DevicePicker: View {
+    @ObservedObject private var bluetooth = RiValT_BluetoothRemote.shared
+    let close: () -> Void
+
+    var body: some View {
+        List {
+            DeviceShortcuts(alternativesOnly: false, close: close)
             Button {
                 self.bluetooth.browse()
             } label: {
@@ -465,22 +574,19 @@ private struct DevicePicker: View {
             }
             .accessibilityLabel("SLUG-ACC-WATCH-FIND-DEVICES-LABEL")
             .accessibilityHint("SLUG-ACC-WATCH-FIND-DEVICES-HINT")
-            if self.bluetooth.usesBluetooth || self.bluetooth.isBrowsing {
-                ForEach(self.bluetooth.devices, id: \.id) { device in
-                    Button {
-                        self.bluetooth.selectDevice(device)
-                        self.close()
-                    } label: {
-                        Label(device.name, systemImage: self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == device.id ? "checkmark" : device.kind.symbol)
-                    }
-                    .accessibilityLabel(String(format: watchText("SLUG-ACC-WATCH-HOST-LABEL"), device.kind.displayName, device.name))
-                    .accessibilityHint("SLUG-ACC-WATCH-HOST-HINT")
-                    .accessibilityAddTraits(self.bluetooth.usesBluetooth && self.bluetooth.selectedDeviceID == device.id ? .isSelected : [])
+            if self.bluetooth.isBrowsing {
+                ForEach(self.bluetooth.newDevices) { device in
+                    TimerDeviceRow(device: device, canForget: false, close: self.close)
                 }
+            }
+            if self.bluetooth.usesBluetooth || self.bluetooth.isBrowsing {
                 if !self.bluetooth.status.isEmpty {
                     Text(verbatim: self.bluetooth.status)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+                if self.bluetooth.usesBluetooth {
+                    ResetPairingButton { }
                 }
             }
         }

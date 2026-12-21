@@ -58,6 +58,7 @@ class RiValT_CirlcleDisplayView: UIView {
      Called when the subviews are laid out. We create the circle here.
      */
     override func layoutSubviews() {
+        super.layoutSubviews()
         guard let container, let countdown = container.countdown, let remaining = container.displayedRemaining else { return }
         // This bit of code will make sure that each "tick" has a slight animation.
         let transition = CATransition()
@@ -160,5 +161,11 @@ extension RiValT_RunningTimer_Circular_ViewController {
      */
     override func updateUI() {
         self.circleImageDisplayView?.container = self.myContainer
+        #if targetEnvironment(macCatalyst)
+        // Draw the visible ring on the timer tick even if another app owns keyboard focus.
+        if self.myContainer?.circularContainerView?.isHidden == false {
+            self.circleImageDisplayView?.layoutIfNeeded()
+        }
+        #endif
     }
 }

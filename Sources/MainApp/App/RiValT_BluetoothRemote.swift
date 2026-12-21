@@ -30,14 +30,14 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     static var isSupported: Bool { ProcessInfo.processInfo.isMacCatalystApp || UIDevice.current.userInterfaceIdiom == .pad }
 
     private let hostKind: Packet.HostKind = ProcessInfo.processInfo.isMacCatalystApp ? .mac : .iPad
+    /// Catalyst also creates temporary scenes for native alert sheets.
+    private weak var timerScene: UIWindowScene?
 
     /// A covered Catalyst window can be inactive or in the background throughout a presentation.
     private var canHost: Bool {
         guard isEnabled else { return false }
         if hostKind == .mac {
-            return UIApplication.shared.connectedScenes.contains {
-                $0 is UIWindowScene && RiValT_RemoteState.isAvailable(in: $0.activationState)
-            }
+            return RiValT_RemoteState.isAvailable(in: timerScene?.activationState)
         }
         return UIApplication.shared.applicationState == .active
     }
@@ -78,7 +78,7 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
     private var retryDelay: TimeInterval = 1
     /// Whether the peripheral manager confirmed registration of the service.
     private var serviceAdded = false
-    /// Whether the app and scene lifecycle observers have already been registered.
+    /// Whether the iPad lifecycle observers have already been registered.
     private var observing = false
     /// The ordered indications waiting to be sent to the current Watch.
     private var output = [Data]()
@@ -95,6 +95,26 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
         }
     }
 
+    /// Forget the local authorization and restart discovery under the same device name.
+    func resetPairing() {
+        guard isEnabled else { return }
+        UserDefaults.standard.removeObject(forKey: "remote.approvedWatch")
+        stop()
+        activate()
+    }
+
+    /// Only the app's scene delegate owns the timer window. An alert closing must not stop hosting.
+    func timerSceneDidBecomeActive(_ scene: UIScene) {
+        timerScene = scene as? UIWindowScene
+        if hostKind == .mac { activate() }
+    }
+
+    func timerSceneDidDisconnect(_ scene: UIScene) {
+        guard scene === timerScene else { return }
+        timerScene = nil
+        if hostKind == .mac { stop() }
+    }
+
     /// Registers lifecycle observers once and starts hosting on supported devices.
     func activate() {
         guard isEnabled else { return }
@@ -108,13 +128,11 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
         }
         #endif
         guard Self.isSupported else { return }
-        if !observing {
+        if hostKind == .iPad, !observing {
             observing = true
             let center = NotificationCenter.default
             center.addObserver(self, selector: #selector(start), name: UIApplication.didBecomeActiveNotification, object: nil)
-            // Catalyst has a single timer scene. Keep its service when another app takes focus.
-            let stopNotification = hostKind == .mac ? UIScene.didDisconnectNotification : UIApplication.didEnterBackgroundNotification
-            center.addObserver(self, selector: #selector(stop), name: stopNotification, object: nil)
+            center.addObserver(self, selector: #selector(stop), name: UIApplication.didEnterBackgroundNotification, object: nil)
         }
         start()
     }
@@ -162,14 +180,22 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
         retryDelay = min(8, retryDelay * 2)
     }
 
-    /// Stops advertising, removes services, and releases subscriber and retry state.
+    /// Stops advertising and releases subscriber and retry state.
     @objc private func stop() {
         hostRetry?.cancel()
         hostRetry = nil
         retryDelay = 1
         hostingIssue = nil
-        if manager?.state == .poweredOn {
-            manager?.stopAdvertising()
+        let poweredOn = manager?.state == .poweredOn
+        if poweredOn { manager?.stopAdvertising() }
+        if hostKind == .mac {
+            // Removing a live, subscribed service explicitly can interrupt macOS Bluetooth.
+            // End this dedicated session instead. Keep the state observer across radio resets.
+            if poweredOn || !isEnabled || timerScene == nil {
+                manager?.delegate = nil
+                manager = nil
+            }
+        } else if poweredOn {
             manager?.removeAllServices()
         }
         channel = nil
@@ -221,12 +247,16 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
         // Only an already approved Watch can reconnect while another app has focus.
         guard UIApplication.shared.applicationState == .active,
               UserDefaults.standard.string(forKey: "remote.approvedWatch") == nil,
-              let windowScene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
-              var presenter = windowScene.keyWindow?.rootViewController else {
+              timerScene?.activationState == .foregroundActive,
+              var presenter = timerScene?.keyWindow?.rootViewController else {
             queue(Data([Packet.Code.denied.rawValue]))
             return
         }
         while let presented = presenter.presentedViewController { presenter = presented }
+        guard !(presenter is UIAlertController), !presenter.isBeingDismissed else {
+            queue(Data([Packet.Code.denied.rawValue]))
+            return
+        }
         let code = String(Int.random(in: 1000...9999))
         var message = Data([Packet.Code.authorization.rawValue])
         message.append(contentsOf: code.utf8)
@@ -277,6 +307,7 @@ final class RiValT_BluetoothRemote: NSObject, ObservableObject {
 extension RiValT_BluetoothRemote: CBPeripheralManagerDelegate {
     /// Starts hosting when Bluetooth becomes available or reports why it cannot run.
     func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
+        guard peripheral === manager else { return }
         if peripheral.state == .poweredOn {
             hostingIssue = nil
             start()
@@ -301,7 +332,7 @@ extension RiValT_BluetoothRemote: CBPeripheralManagerDelegate {
     }
     /// Clears the retry status after advertising starts or schedules another attempt after a failure.
     func peripheralManagerDidStartAdvertising(_ peripheral: CBPeripheralManager, error: Error?) {
-        guard isEnabled, serviceAdded else { return }
+        guard peripheral === manager, isEnabled, serviceAdded else { return }
         if error != nil {
             scheduleHostRetry()
         } else {
