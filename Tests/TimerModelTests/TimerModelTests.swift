@@ -9,6 +9,7 @@
  */
 
 import XCTest
+import UniformTypeIdentifiers
 
 /* ###################################################################################################################################### */
 // MARK: - Unit Tests for the Timer Model -
@@ -47,6 +48,7 @@ class TimerModelTests: XCTestCase {
         // Exercise the existing persistence round trip, including timers that have never run.
         let relaunched = TimerModel()
         relaunched.asArray = restored.asArray
+        XCTAssertEqual(relaunched.map(\.id), original.map(\.id))
         XCTAssertEqual(relaunched.allTimers.map(\.id), [first.id, selected.id, emptyPreset.id])
         XCTAssertEqual(relaunched.selectedTimer?.id, selected.id)
         XCTAssertEqual(relaunched.allTimers.map(\.startingTimeInSeconds), [600, 120, 0])
@@ -84,6 +86,284 @@ class TimerModelTests: XCTestCase {
         groups[0]["timers"] = timers
         backup["groups"] = groups
         XCTAssertThrowsError(try RiValT_TimerBackup.decode(JSONSerialization.data(withJSONObject: backup)))
+    }
+
+    func testFileOpeningRoutesCurrentAndLegacyFilesAndPreservesOriginals() throws {
+        typealias Kind = RiValT_TimerFile.Kind
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let model = TimerModel()
+        let timer = model.createNewTimerAtEndOf(group: 0)
+        timer.startingTimeInSeconds = 360
+        timer.isSelected = true
+        model[0].soundType = .sound(soundFileName: "/Old/Alarms/01-low-beep.mp3")
+        model[0].transitionSoundFilename = "/Old/Sounds/Beep-001.mp3"
+        let prefs = RiValT_TimerBackup.Preferences(startTimerImmediately: false, displayToolbar: false, autoHideToolbar: true,
+                                                  oneTapEditing: false, combineTimers: true, watchRemoteEnabled: false)
+        let backup = try RiValT_TimerBackup(model: model, preferences: prefs).encoded()
+        let group = try RiValT_TimerBackup.GroupFile(model[0]).encoded()
+        let restored = TimerModel()
+
+        for name in ["My timers.rvtbackup", "Earlier.RIVALTBACKUP", "My group.RVTGROUP"] {
+            let url = directory.appendingPathComponent(name)
+            let isGroup = name.hasSuffix("RVTGROUP")
+            let data = isGroup ? group : backup
+            try data.write(to: url)
+            let kind = try XCTUnwrap(Kind(url: url))
+            switch kind.read(from: url) {
+            case .backup(let result):
+                XCTAssertFalse(isGroup)
+                let decoded = try result.get()
+                XCTAssertEqual(decoded.preferences, prefs)
+                restored.asArray = decoded.persistentTimerModel
+            case .group(let result):
+                XCTAssertTrue(isGroup)
+                try restored.importGroup(result.get(), replacing: nil) { _ in }
+            }
+            let imported = try XCTUnwrap(restored.selectedGroup)
+            guard case .sound(let sound) = imported.soundType else { return XCTFail("Missing audible alarm") }
+            XCTAssertEqual(sound, "01-low-beep.mp3")
+            XCTAssertEqual(imported.transitionSoundFilename, "Beep-001.mp3")
+            XCTAssertEqual(imported.first?.startingTimeInSeconds, 360)
+            XCTAssertEqual(try Data(contentsOf: url), data)
+        }
+        XCTAssertNil(Kind(url: directory.appendingPathComponent("anything.json")))
+        XCTAssertNil(Kind(url: try XCTUnwrap(URL(string: "rivalt://file/timers.rvtgroup"))))
+        let mislabeled = directory.appendingPathComponent("backup.rvtgroup")
+        try backup.write(to: mislabeled)
+        guard case .group(.failure) = Kind.group.read(from: mislabeled) else {
+            return XCTFail("A backup must never be treated as a single group")
+        }
+        guard case .backup(.failure) = Kind.backup.read(from: directory.appendingPathComponent("missing.rvtbackup")) else {
+            return XCTFail("Missing file should fail to load")
+        }
+    }
+
+    func testDraggingAGroupProvidesTheOriginalSnapshotAsAFile() async throws {
+        typealias GroupFile = RiValT_TimerBackup.GroupFile
+        let model = TimerModel()
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 42
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 60
+        let group = model[0]
+        group.soundType = .soundVibrate(soundFileName: "01-low-beep.mp3")
+        group.transitionSoundFilename = "Beep-001.mp3"
+        let snapshot = GroupFile(group)
+        let provider = snapshot.itemProvider(named: "Groupe RVT 1.rvtgroup")
+        XCTAssertEqual(provider.suggestedName, "Groupe RVT 1.rvtgroup")
+        XCTAssertEqual(provider.registeredTypeIdentifiers, [GroupFile.typeIdentifier])
+
+        // A receiver can request the file after the original timers have changed.
+        group[0].startingTimeInSeconds = 5
+        group.soundType = .none
+        let data: Data = try await withCheckedThrowingContinuation { continuation in
+            provider.loadFileRepresentation(forTypeIdentifier: GroupFile.typeIdentifier) { url, error in
+                continuation.resume(with: Result {
+                    guard let url else { throw error ?? CocoaError(.fileReadUnknown) }
+                    return try Data(contentsOf: url)
+                })
+            }
+        }
+        XCTAssertEqual(data, try snapshot.encoded())
+        XCTAssertEqual(try GroupFile.decode(data).durations, [42, 60])
+        XCTAssertEqual(group[0].startingTimeInSeconds, 5)
+        XCTAssertEqual(model.count, 1)
+    }
+
+    func testDropLoadsTypedDocumentsAndNamedData() async throws {
+        let model = TimerModel()
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 390
+        let data = try RiValT_TimerBackup.GroupFile(model[0]).encoded()
+        let group = NSItemProvider(item: data as NSData, typeIdentifier: RiValT_TimerFile.Kind.group.typeIdentifier)
+        let named = NSItemProvider(item: data as NSData, typeIdentifier: UTType.data.identifier)
+        named.suggestedName = "Intervals.RVTGROUP"
+
+        for provider in [group, named] {
+            let drop = try XCTUnwrap(RiValT_TimerFile.Drop(provider))
+            let file = await withCheckedContinuation { continuation in
+                drop.load { continuation.resume(returning: $0) }
+            }
+            guard case .group(let result) = file else { return XCTFail("Expected a group drop") }
+            XCTAssertEqual(try result.get().durations, [390])
+        }
+
+        named.suggestedName = "Other.json"
+        XCTAssertNil(RiValT_TimerFile.Drop(named))
+        XCTAssertNil(RiValT_TimerFile.Drop(NSItemProvider(object: UUID().uuidString as NSString)))
+    }
+
+    func testDropLoadsFileBackedBackupAndChecksFileURLs() async throws {
+        let model = TimerModel()
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 90
+        let prefs = RiValT_TimerBackup.Preferences(startTimerImmediately: true, displayToolbar: false, autoHideToolbar: true,
+                                                  oneTapEditing: true, combineTimers: false)
+        let data = try RiValT_TimerBackup(model: model, preferences: prefs).encoded()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".rivaltbackup")
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let document = NSItemProvider()
+        document.registerFileRepresentation(forTypeIdentifier: RiValT_TimerFile.Kind.backup.typeIdentifier, fileOptions: [], visibility: .all) { load in
+            load(url, false, nil)
+            return nil
+        }
+        for provider in [document, NSItemProvider(object: url as NSURL)] {
+            let drop = try XCTUnwrap(RiValT_TimerFile.Drop(provider))
+            let file = await withCheckedContinuation { continuation in
+                drop.load { continuation.resume(returning: $0) }
+            }
+            guard case .backup(let result) = file else { return XCTFail("Expected a backup drop") }
+            XCTAssertEqual(try result.get().preferences, prefs)
+            XCTAssertEqual(try Data(contentsOf: url), data)
+        }
+
+        let unrelated = NSItemProvider(object: url.appendingPathExtension("txt") as NSURL)
+        unrelated.suggestedName = "Other.rvtgroup"
+        let drop = try XCTUnwrap(RiValT_TimerFile.Drop(unrelated))
+        let ignored = await withCheckedContinuation { continuation in
+            drop.load { continuation.resume(returning: $0) }
+        }
+        XCTAssertNil(ignored)
+        unrelated.suggestedName = "Other.txt"
+        XCTAssertNil(RiValT_TimerFile.Drop(unrelated))
+    }
+
+    func testGroupFileAppendsIndependentCopiesAndReloadsStoppedPresets() throws {
+        let model = TimerModel()
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 42
+        let first = model.createNewTimerAtEndOf(group: 1)
+        first.startingTimeInSeconds = 600
+        first.warningTimeInSeconds = 90
+        first.finalTimeInSeconds = 15
+        first.currentTime = 30
+        let second = model.createNewTimerAtEndOf(group: 1)
+        second.startingTimeInSeconds = 120
+        second.isSelected = true
+        let original = try XCTUnwrap(model.selectedGroup)
+        original.displayType = .stoplights
+        original.soundType = .soundVibrate(soundFileName: "/Old/Alarms/01-low-beep.mp3")
+        original.transitionSoundFilename = "/Old/Sounds/Beep-001.mp3"
+
+        let data = try RiValT_TimerBackup.GroupFile(original).encoded()
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNil(json["preferences"])
+        XCTAssertNil(json["groups"])
+        XCTAssertNil(json["selectedTimerID"])
+        XCTAssertThrowsError(try RiValT_TimerBackup.decode(data))
+        let file = try RiValT_TimerBackup.GroupFile.decode(data)
+        XCTAssertEqual(file.durations, [600, 120])
+
+        let reloaded = TimerModel()
+        for _ in 0..<2 {
+            try model.importGroup(file, replacing: nil) { reloaded.asArray = $0 }
+            XCTAssertIdentical(model.selectedTimer, model.last?.first)
+            XCTAssertEqual(model.allTimers.filter(\.isSelected).count, 1)
+            XCTAssertEqual(reloaded.allTimers.filter(\.isSelected).map(\.id), [try XCTUnwrap(model.selectedTimer).id])
+            XCTAssertEqual(reloaded.map(\.id), model.map(\.id))
+            XCTAssertEqual(reloaded.allTimers.map(\.id), model.allTimers.map(\.id))
+        }
+        XCTAssertIdentical(model[1], original)
+        XCTAssertEqual(first.currentTime, 30)
+        XCTAssertEqual(Set(model.map(\.id)).count, 4)
+        XCTAssertEqual(Set(model.allTimers.map(\.id)).count, 7)
+        XCTAssertEqual(reloaded.allTimers.map(\.startingTimeInSeconds), [42, 600, 120, 600, 120, 600, 120])
+        let copy = reloaded[3]
+        XCTAssertEqual(copy.displayType, .stoplights)
+        XCTAssertEqual(copy.transitionSoundFilename, "Beep-001.mp3")
+        guard case .soundVibrate(let filename) = copy.soundType else { return XCTFail("Missing alarm") }
+        XCTAssertEqual(filename, "01-low-beep.mp3")
+        XCTAssertEqual(copy[0].warningTimeInSeconds, 90)
+        XCTAssertEqual(copy[0].finalTimeInSeconds, 15)
+        XCTAssertEqual(copy.map(\.currentTime), [600, 120])
+        XCTAssertTrue(copy.allSatisfy { $0.timerMode == .stopped })
+    }
+
+    func testGroupFileReplacesOnlyTheConfirmedGroupIncludingTheOnlyGroup() throws {
+        let source = TimerModel()
+        for duration in [10, 20, 30, 0] {
+            source.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = duration
+        }
+        let file = RiValT_TimerBackup.GroupFile(source[0])
+        for count in [1, 3] {
+            let model = TimerModel()
+            for index in 0..<count { model.createNewTimerAtEndOf(group: index) }
+            let groups = Array(model)
+            let index = count / 2
+            let target = groups[index]
+            weak let removed = target.first
+            model.createNewTimerAtEndOf(group: index).isSelected = true
+            let saved = TimerModel()
+            try model.importGroup(file, replacing: target) { saved.asArray = $0 }
+
+            XCTAssertEqual(model.count, count)
+            XCTAssertNil(target.model)
+            XCTAssertNil(removed)
+            XCTAssertIdentical(model.selectedTimer, model[index].first)
+            XCTAssertEqual(model[index].map(\.startingTimeInSeconds), [10, 20, 30, 0])
+            XCTAssertEqual(saved.allTimers.map(\.id), model.allTimers.map(\.id))
+            XCTAssertEqual(saved.allTimers.filter(\.isSelected).map(\.id), [model[index][0].id])
+            for other in groups.indices where other != index {
+                XCTAssertIdentical(model[other], groups[other])
+            }
+        }
+    }
+
+    func testGroupImportLeavesModelAloneIfSelectionChangesOrSaveFails() {
+        let model = TimerModel()
+        let first = model.createNewTimerAtEndOf(group: 0)
+        let second = model.createNewTimerAtEndOf(group: 1)
+        first.isSelected = true
+        let target = model[0]
+        let file = RiValT_TimerBackup.GroupFile(target)
+        second.isSelected = true
+        XCTAssertThrowsError(try model.importGroup(file, replacing: target) { _ in XCTFail("Unexpected save") })
+        for destination in [model.selectedGroup, nil] {
+            XCTAssertThrowsError(try model.importGroup(file, replacing: destination) { _ in
+                throw RiValT_TimerBackup.BackupError.settingsUnavailable
+            })
+        }
+        XCTAssertEqual(model.allTimers, [first, second])
+        XCTAssertIdentical(model.selectedTimer, second)
+        XCTAssertIdentical(model[0], target)
+    }
+
+    func testGroupFileRejectsBackupsAndInvalidPresets() throws {
+        typealias GroupFile = RiValT_TimerBackup.GroupFile
+        let model = TimerModel()
+        model.createNewTimerAtEndOf(group: 0).startingTimeInSeconds = 60
+        let preferences = RiValT_TimerBackup.Preferences(startTimerImmediately: true, displayToolbar: true,
+                                                        autoHideToolbar: true, oneTapEditing: false, combineTimers: false)
+        let backup = try RiValT_TimerBackup(model: model, preferences: preferences).encoded()
+        XCTAssertThrowsError(try GroupFile.decode(backup))
+
+        let data = try GroupFile(model[0]).encoded()
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        file["version"] = 99
+        XCTAssertThrowsError(try GroupFile.decode(JSONSerialization.data(withJSONObject: file))) { error in
+            guard case RiValT_TimerBackup.BackupError.unsupportedVersion = error else {
+                return XCTFail("Expected an unsupported group version")
+            }
+        }
+        file["version"] = 1
+        var group = try XCTUnwrap(file["group"] as? [String: Any])
+        let timers = try XCTUnwrap(group["timers"] as? [[String: Any]])
+        var invalid = timers[0]
+        invalid["warning"] = 61
+        let tooMany = (0...TimerGroup.maxTimersInGroup).map { _ in
+            var timer = timers[0]
+            timer["id"] = UUID().uuidString
+            return timer
+        }
+        for presets in [[], [invalid], timers + timers, tooMany] {
+            group["timers"] = presets
+            file["group"] = group
+            XCTAssertThrowsError(try GroupFile.decode(JSONSerialization.data(withJSONObject: file)))
+        }
+        group["timers"] = timers
+        group["transitionSoundFilename"] = "../alarm.mp3"
+        file["group"] = group
+        XCTAssertThrowsError(try GroupFile.decode(JSONSerialization.data(withJSONObject: file)))
     }
 
     func testCombinedCountdownFromEachTimer() {

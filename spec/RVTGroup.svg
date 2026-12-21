@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="face" x1="0%" y1="0%" x2="26%" y2="100%">
+      <stop stop-color="#36ccff"/>
+      <stop offset=".55" stop-color="#157ff6"/>
+      <stop offset="1" stop-color="#304bda"/>
+    </linearGradient>
+    <linearGradient id="crown" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#25aeff"/>
+      <stop offset="1" stop-color="#135edb"/>
+    </linearGradient>
+  </defs>
+  <path fill="#1563dd" d="M230 56h52v64h-52zM365 142l49-49 29 29-49 49z"/>
+  <g fill="url(#crown)" stroke="#1149af" stroke-width="3" stroke-opacity=".3">
+    <rect x="178" y="19" width="156" height="54" rx="24"/>
+    <rect x="378" y="91" width="96" height="46" rx="21" transform="rotate(45 426 114)"/>
+  </g>
+  <circle cx="256" cy="290" r="203" fill="url(#face)" stroke="#0c60ba" stroke-opacity=".44" stroke-width="3"/>
+  <path d="M256 140a150 150 0 1 0 150 150" stroke="#fff" stroke-width="29" fill="none" stroke-linecap="round"/>
+  <path fill="white" d="M230 265l112-95c11-9 24 4 16 15l-72 124a36 36 0 1 1-56-44z"/>
+  <g fill="#fff">
+    <circle cx="212" cy="376" r="13"/>
+    <circle cx="256" cy="376" r="13"/>
+    <circle cx="300" cy="376" r="13"/>
+  </g>
+</svg>

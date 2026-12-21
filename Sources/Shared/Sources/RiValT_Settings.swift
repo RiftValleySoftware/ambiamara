@@ -216,15 +216,29 @@ class RiValT_Settings: RVS_PersistentPrefs {
     }
 }
 
+@MainActor
 extension RiValT_Settings {
+    /// Watch Remote is an iPad setting. The host identity and Watch approval never leave the device.
+    static var watchRemoteEnabled: Bool? {
+        guard UIDevice.current.userInterfaceIdiom == .pad, !ProcessInfo.processInfo.isMacCatalystApp else { return nil }
+        return RiValT_BluetoothRemote.shared.isEnabled
+    }
+
     /// Captures the current behavior preferences and the supplied timer model in a portable backup.
     func timerBackup(for model: TimerModel) throws -> RiValT_TimerBackup {
-        let preferences = RiValT_TimerBackup.Preferences(startTimerImmediately: startTimerImmediately,
-                                                        displayToolbar: displayToolbar,
-                                                        autoHideToolbar: autoHideToolbar,
-                                                        oneTapEditing: oneTapEditing,
-                                                        combineTimers: combineTimers)
+        // Preserve the saved mobile toolbar choices even though Catalyst always shows its toolbar.
+        let stored = values
         guard lastError == nil else { throw RiValT_TimerBackup.BackupError.settingsUnavailable }
+        func flag(_ key: Keys, default fallback: Bool = true) -> Bool {
+            guard let value = stored[key.rawValue] as? Int else { return fallback }
+            return value != 0
+        }
+        let preferences = RiValT_TimerBackup.Preferences(startTimerImmediately: flag(.startTimerImmediately),
+                                                        displayToolbar: flag(.displayToolbar),
+                                                        autoHideToolbar: flag(.autoHideToolbar, default: !ProcessInfo.processInfo.isMacCatalystApp),
+                                                        oneTapEditing: flag(.oneTapEditing),
+                                                        combineTimers: flag(.combineTimers),
+                                                        watchRemoteEnabled: Self.watchRemoteEnabled)
         return RiValT_TimerBackup(model: model, preferences: preferences)
     }
 
@@ -244,5 +258,8 @@ extension RiValT_Settings {
 
         model.allTimers.forEach { $0.stop() }
         model.asArray = timerValues
+        if let current = Self.watchRemoteEnabled, let enabled = preferences.watchRemoteEnabled, current != enabled {
+            RiValT_BluetoothRemote.shared.setEnabled(enabled)
+        }
     }
 }

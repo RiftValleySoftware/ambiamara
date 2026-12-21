@@ -9,6 +9,7 @@
  */
 
 import Foundation
+import UniformTypeIdentifiers
 
 /// The file format for a portable snapshot of the timer setup.
 struct RiValT_TimerBackup: Codable {
@@ -34,6 +35,8 @@ struct RiValT_TimerBackup: Codable {
         let oneTapEditing: Bool
         /// Whether the running display counts down the selected timer and the timers that follow it.
         let combineTimers: Bool
+        /// Only iPad backups include this switch. Pairing and device identifiers stay local.
+        var watchRemoteEnabled: Bool?
     }
 
     /// The version field read before decoding the version-specific payload.
@@ -114,8 +117,8 @@ struct RiValT_TimerBackup: Codable {
         }
 
         /// Converts the group metadata to the keys understood by the app's settings serializer.
-        var persistentValues: [String: any Hashable] {
-            var values: [String: any Hashable] = ["id": id.uuidString,
+        func persistentValues(id newID: UUID? = nil) -> [String: any Hashable] {
+            var values: [String: any Hashable] = ["id": (newID ?? id).uuidString,
                                                   "displayType": displayType,
                                                   "soundTypeString": alarmMode.rawValue]
             values["mainSoundFileName"] = alarmFilename
@@ -153,11 +156,13 @@ struct RiValT_TimerBackup: Codable {
 
         /// Builds the app's persisted timer record with a stopped countdown.
         ///
-        /// - Parameter selected: Whether to restore this preset as the selected timer.
-        func persistentValues(selected: Bool) -> [String: any Hashable] {
+        /// - Parameters:
+        ///   - selected: Whether to restore this preset as the selected timer.
+        ///   - newID: A fresh identifier when importing a copy.
+        func persistentValues(selected: Bool, id newID: UUID? = nil) -> [String: any Hashable] {
             /// The timer engine keys used by the local settings serializer.
             typealias Key = TimerEngine.CodingKeys
-            return [Key.id.rawValue: id.uuidString,
+            return [Key.id.rawValue: (newID ?? id).uuidString,
                     Key.startingTimeInSeconds.rawValue: duration,
                     Key.warningTimeInSeconds.rawValue: warning,
                     Key.finalTimeInSeconds.rawValue: final,
@@ -168,10 +173,75 @@ struct RiValT_TimerBackup: Codable {
         }
     }
 
+    /// A single group, independent of the source installation's selection and preferences.
+    struct GroupFile: Codable {
+        static let typeIdentifier = "com.riftvalleysoftware.rivalt.timer-group"
+        static let fileExtension = "rvtgroup"
+        private static let currentVersion = 1
+
+        private let version: Int
+        private let group: Group
+
+        init(_ group: TimerGroup) {
+            version = Self.currentVersion
+            self.group = Group(group)
+        }
+
+        /// The ordered preset durations shown before the user chooses an import destination.
+        var durations: [Int] { group.timers.map(\.duration) }
+
+        func encoded() throws -> Data {
+            try validate()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            return try encoder.encode(self)
+        }
+
+        /// Defer encoding this snapshot until a receiver requests the group file.
+        func itemProvider(named filename: String) -> NSItemProvider {
+            let provider = NSItemProvider()
+            provider.suggestedName = filename
+            provider.registerDataRepresentation(forTypeIdentifier: Self.typeIdentifier, visibility: .all) { provide in
+                do {
+                    provide(try encoded(), nil)
+                } catch {
+                    provide(nil, error)
+                }
+                return nil
+            }
+            return provider
+        }
+
+        static func decode(_ data: Data) throws -> Self {
+            let decoder = JSONDecoder()
+            let header = try decoder.decode(Header.self, from: data)
+            guard header.version == currentVersion else { throw BackupError.unsupportedVersion }
+            let file = try decoder.decode(Self.self, from: data)
+            try file.validate()
+            return file
+        }
+
+        private func validate() throws {
+            guard group.isValid, Set(group.timers.map(\.id)).count == group.timers.count
+            else { throw BackupError.invalidSetup }
+        }
+
+        /// Each import is a separate copy, even when the original group is still in the model.
+        func newGroupValues() throws -> [[String: any Hashable]] {
+            try validate()
+            let presets = group.timers.enumerated().map { index, preset in
+                preset.persistentValues(selected: index == 0, id: UUID())
+            }
+            return [group.persistentValues(id: UUID())] + presets
+        }
+    }
+
     /// The stable identifier shared by current and earlier timer backup files.
     static let typeIdentifier = "com.riftvalleysoftware.rivalt.timer-backup"
     /// The filename extension for exported backup files.
     static let fileExtension = "rvtbackup"
+    /// The earlier extension is still registered for opening existing backups.
+    static let legacyFileExtension = "rivaltbackup"
     /// The schema version written and accepted by this build.
     private static let currentVersion = 1
 
@@ -223,7 +293,7 @@ struct RiValT_TimerBackup: Codable {
     /// Converts the groups and presets to the app's persisted timer model format.
     var persistentTimerModel: [[[String: any Hashable]]] {
         groups.map { group in
-            [group.persistentValues] + group.timers.map { $0.persistentValues(selected: $0.id == selectedTimerID) }
+            [group.persistentValues()] + group.timers.map { $0.persistentValues(selected: $0.id == selectedTimerID) }
         }
     }
 
@@ -236,5 +306,91 @@ struct RiValT_TimerBackup: Codable {
               uniqueTimerIDs.count == timerIDs.count,
               selectedTimerID.map(uniqueTimerIDs.contains) ?? true
         else { throw BackupError.invalidSetup }
+    }
+}
+
+/// A file opened from the system, dropped on the window, or selected in a document picker.
+enum RiValT_TimerFile {
+    case group(Result<RiValT_TimerBackup.GroupFile, Error>)
+    case backup(Result<RiValT_TimerBackup, Error>)
+
+    enum Kind: CaseIterable {
+        case group
+        case backup
+
+        init?(url: URL) {
+            guard url.isFileURL else { return nil }
+            switch url.pathExtension.lowercased() {
+            case RiValT_TimerBackup.GroupFile.fileExtension: self = .group
+            case RiValT_TimerBackup.fileExtension, RiValT_TimerBackup.legacyFileExtension: self = .backup
+            default: return nil
+            }
+        }
+
+        var typeIdentifier: String {
+            switch self {
+            case .group: return RiValT_TimerBackup.GroupFile.typeIdentifier
+            case .backup: return RiValT_TimerBackup.typeIdentifier
+            }
+        }
+
+        /// Read only the selected document, including files supplied by iCloud or another provider.
+        func read(from url: URL) -> RiValT_TimerFile {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            var error: NSError?
+            var contents: Result<Data, Error>?
+            NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &error) { file in
+                contents = Result { try Data(contentsOf: file, options: .mappedIfSafe) }
+            }
+            return decode(contents ?? .failure(error ?? CocoaError(.fileReadUnknown) as NSError))
+        }
+
+        fileprivate func decode(_ data: Result<Data, Error>) -> RiValT_TimerFile {
+            switch self {
+            case .group: return .group(Result { try RiValT_TimerBackup.GroupFile.decode(data.get()) })
+            case .backup: return .backup(Result { try RiValT_TimerBackup.decode(data.get()) })
+            }
+        }
+    }
+
+    /// Files can advertise the document itself. Finder can also supply just a local file URL.
+    enum Drop {
+        case document(NSItemProvider, Kind, String)
+        case fileURL(NSItemProvider)
+
+        init?(_ provider: NSItemProvider) {
+            if let kind = Kind.allCases.first(where: { provider.hasItemConformingToTypeIdentifier($0.typeIdentifier) }) {
+                self = .document(provider, kind, kind.typeIdentifier)
+                return
+            }
+
+            let name = provider.suggestedName.map { URL(fileURLWithPath: $0) }
+            let kind = name.flatMap(Kind.init(url:))
+            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                if let name, !name.pathExtension.isEmpty, kind == nil { return nil }
+                self = .fileURL(provider)
+            } else if let kind, provider.registeredTypeIdentifiers.contains(UTType.data.identifier) {
+                self = .document(provider, kind, UTType.data.identifier)
+            } else {
+                return nil
+            }
+        }
+
+        /// Start the transfer during performDrop. Consume provider-owned files before the callback returns.
+        func load(_ completion: @escaping @Sendable (RiValT_TimerFile?) -> Void) {
+            switch self {
+            case .document(let provider, let kind, let identifier):
+                provider.loadDataRepresentation(forTypeIdentifier: identifier) { data, error in
+                    let contents = data.map { Result<Data, Error>.success($0) } ?? .failure(error ?? CocoaError(.fileReadUnknown))
+                    completion(kind.decode(contents))
+                }
+            case .fileURL(let provider):
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    guard let url, let kind = Kind(url: url) else { return completion(nil) }
+                    completion(kind.read(from: url))
+                }
+            }
+        }
     }
 }

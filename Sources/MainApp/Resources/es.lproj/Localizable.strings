@@ -497,6 +497,22 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-ACC-COMPLICATION-HINT"                     =   "Abre el control del temporizador en este Apple Watch.";
 "SLUG-ACC-COMPLICATION-UNAVAILABLE-VALUE"        =   "Temporizador no disponible";
 
+// MARK: Timer Group Files
+// %ld is the one-based group number in the editor.
+
+"SLUG-ACC-GROUP-FILES-LABEL" = "Importar o exportar un grupo de temporizadores";
+"SLUG-ACC-GROUP-FILES-HINT" = "Abre un menú para exportar el grupo seleccionado o importar un grupo desde un archivo.";
+"SLUG-GROUP-EXPORT" = "Exportar grupo seleccionado…";
+"SLUG-GROUP-IMPORT" = "Importar grupo…";
+"SLUG-GROUP-FILENAME" = "Grupo de RVT %ld";
+"SLUG-GROUP-IMPORT-TITLE" = "¿Importar el grupo de temporizadores?";
+"SLUG-GROUP-APPEND" = "Añadir al final";
+"SLUG-GROUP-REPLACE" = "Sustituir el grupo %ld";
+"SLUG-GROUP-EXPORT-FAILED" = "No se ha podido exportar el grupo de temporizadores";
+"SLUG-GROUP-IMPORT-FAILED" = "No se ha podido importar el grupo de temporizadores";
+"SLUG-GROUP-UNSUPPORTED" = "Este grupo requiere otra versión de RVT.";
+"SLUG-GROUP-INVALID" = "Este archivo no contiene un grupo de temporizadores válido de RVT.";
+
 // MARK: Timer Backup
 
 "SLUG-BACKUP-EXPORT" = "Exportar copia";
@@ -510,6 +526,8 @@ Toca el engranaje para ver los créditos y las licencias de software.";
 "SLUG-BACKUP-INVALID" = "Este archivo no es una copia de seguridad válida de RVT.";
 "SLUG-BACKUP-RESTORE-TITLE" = "¿Restaurar la copia de seguridad?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Temporizadores (%1$ld) · Grupos (%2$ld)\nLa restauración sustituirá tus temporizadores y ajustes actuales.";
+"SLUG-BACKUP-REMOTE-ON" = "Se activará el control desde el Apple Watch. Los Apple Watch cercanos podrán encontrar este iPad y solicitar el control del temporizador.";
+"SLUG-BACKUP-REMOTE-OFF" = "Se desactivará el control desde el Apple Watch y el iPad borrará la autorización concedida al reloj.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restaurar";
 "SLUG-BACKUP-RESTORED" = "Copia de seguridad restaurada";
 "SLUG-BACKUP-RESTORE-FAILED" = "No se ha podido restaurar la copia de seguridad";

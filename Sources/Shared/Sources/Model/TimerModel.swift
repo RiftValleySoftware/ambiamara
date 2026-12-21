@@ -302,12 +302,45 @@ extension TimerModel {
 
         nextTimer.isSelected = true
         _groups.remove(at: index)
+        discardGroup(group)
+        return true
+    }
+
+    /// Saves the proposed selection and group order before changing any live timers.
+    /// A replacement must still be the same group the user confirmed.
+    func importGroup(_ file: RiValT_TimerBackup.GroupFile, replacing target: TimerGroup?,
+                     persist: ([[[String: any Hashable]]]) throws -> Void) throws {
+        let selected = selectedTimer
+        let destination: Range<Int>
+        var saved = asArray
+        if let target {
+            guard selected?.group === target, let index = _groups.firstIndex(where: { $0 === target })
+            else { throw RiValT_TimerBackup.BackupError.invalidSetup }
+            destination = index..<(index + 1)
+        } else {
+            destination = count..<count
+            if let path = selected?.indexPath {
+                // The first record in each group holds its settings.
+                saved[path.section][path.item + 1]["isSelected"] = nil
+            }
+        }
+
+        let records = try file.newGroupValues()
+        saved.replaceSubrange(destination, with: [records])
+        try persist(saved)
+
+        selected?.isSelected = false
+        _groups.replaceSubrange(destination, with: [TimerGroup(container: self, dictionary: records)])
+        if let target { discardGroup(target) }
+    }
+
+    /// Stops the removed group's timers and breaks their links to the model.
+    private func discardGroup(_ group: TimerGroup) {
         for timer in group {
             timer.discardFromGroup()
         }
         group._timers.removeAll()
         group.model = nil
-        return true
     }
     
     /* ############################################################## */
@@ -718,7 +751,7 @@ extension TimerGroup {
     var asArray: [[String: any Hashable]] {
         get {
             var ret: [[String: any Hashable]] = [
-                ["id": UUID().uuidString,
+                ["id": self.id.uuidString,
                  "displayType": self.displayType.rawValue,
                  "transitionSoundFilename": self.transitionSoundFilename ?? ""
                 ]

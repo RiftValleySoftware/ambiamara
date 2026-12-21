@@ -497,6 +497,22 @@ Tocca l’ingranaggio per vedere i crediti e le licenze del software.";
 "SLUG-ACC-COMPLICATION-HINT"                     =   "Apre il controllo del timer su questo Apple Watch.";
 "SLUG-ACC-COMPLICATION-UNAVAILABLE-VALUE"        =   "Timer non disponibile";
 
+// MARK: Timer Group Files
+// %ld is the one-based group number in the editor.
+
+"SLUG-ACC-GROUP-FILES-LABEL" = "Importa o esporta un gruppo di timer";
+"SLUG-ACC-GROUP-FILES-HINT" = "Apre un menu per esportare il gruppo selezionato o importare un gruppo da un file.";
+"SLUG-GROUP-EXPORT" = "Esporta il gruppo selezionato…";
+"SLUG-GROUP-IMPORT" = "Importa gruppo…";
+"SLUG-GROUP-FILENAME" = "Gruppo RVT %ld";
+"SLUG-GROUP-IMPORT-TITLE" = "Importare il gruppo di timer?";
+"SLUG-GROUP-APPEND" = "Aggiungi in fondo";
+"SLUG-GROUP-REPLACE" = "Sostituisci il gruppo %ld";
+"SLUG-GROUP-EXPORT-FAILED" = "Impossibile esportare il gruppo di timer";
+"SLUG-GROUP-IMPORT-FAILED" = "Impossibile importare il gruppo di timer";
+"SLUG-GROUP-UNSUPPORTED" = "Questo gruppo richiede una versione diversa di RVT.";
+"SLUG-GROUP-INVALID" = "Questo file non contiene un gruppo di timer RVT valido.";
+
 // MARK: Timer Backup
 
 "SLUG-BACKUP-EXPORT" = "Esporta backup";
@@ -510,6 +526,8 @@ Tocca l’ingranaggio per vedere i crediti e le licenze del software.";
 "SLUG-BACKUP-INVALID" = "Questo file non è un backup valido di RVT.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Ripristinare il backup dei timer?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Timer (%1$ld) · Gruppi (%2$ld)\nIl ripristino sostituisce i timer e le impostazioni attuali.";
+"SLUG-BACKUP-REMOTE-ON" = "Il controllo da Apple Watch verrà attivato. Gli Apple Watch nelle vicinanze potranno trovare questo iPad e chiedere di controllarne il timer.";
+"SLUG-BACKUP-REMOTE-OFF" = "Il controllo da Apple Watch verrà disattivato e l’iPad rimuoverà l’autorizzazione concessa all’Apple Watch.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Ripristina";
 "SLUG-BACKUP-RESTORED" = "Backup dei timer ripristinato";
 "SLUG-BACKUP-RESTORE-FAILED" = "Impossibile ripristinare il backup dei timer";

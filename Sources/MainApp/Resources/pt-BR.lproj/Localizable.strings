@@ -497,6 +497,22 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-ACC-COMPLICATION-HINT"                     =   "Abre o controle do temporizador neste Apple Watch.";
 "SLUG-ACC-COMPLICATION-UNAVAILABLE-VALUE"        =   "Temporizador indisponível";
 
+// MARK: Timer Group Files
+// %ld is the one-based group number in the editor.
+
+"SLUG-ACC-GROUP-FILES-LABEL" = "Importar ou exportar um grupo de temporizadores";
+"SLUG-ACC-GROUP-FILES-HINT" = "Abre um menu para exportar o grupo selecionado ou importar um grupo de um arquivo.";
+"SLUG-GROUP-EXPORT" = "Exportar grupo selecionado…";
+"SLUG-GROUP-IMPORT" = "Importar grupo…";
+"SLUG-GROUP-FILENAME" = "Grupo do RVT %ld";
+"SLUG-GROUP-IMPORT-TITLE" = "Importar grupo de temporizadores?";
+"SLUG-GROUP-APPEND" = "Adicionar ao final";
+"SLUG-GROUP-REPLACE" = "Substituir grupo %ld";
+"SLUG-GROUP-EXPORT-FAILED" = "Não foi possível exportar o grupo de temporizadores";
+"SLUG-GROUP-IMPORT-FAILED" = "Não foi possível importar o grupo de temporizadores";
+"SLUG-GROUP-UNSUPPORTED" = "Este grupo exige outra versão do RVT.";
+"SLUG-GROUP-INVALID" = "Este arquivo não contém um grupo de temporizadores válido do RVT.";
+
 // MARK: Timer Backup
 
 "SLUG-BACKUP-EXPORT" = "Exportar backup";
@@ -510,6 +526,8 @@ Toque na engrenagem para ver os créditos e as licenças de software.";
 "SLUG-BACKUP-INVALID" = "Este arquivo não é um backup válido do RVT.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Restaurar backup dos temporizadores?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Temporizadores (%1$ld) · Grupos (%2$ld)\nA restauração substitui seus temporizadores e ajustes atuais.";
+"SLUG-BACKUP-REMOTE-ON" = "O controle pelo Apple Watch será ativado. Um Apple Watch por perto poderá encontrar este iPad e solicitar o controle do temporizador.";
+"SLUG-BACKUP-REMOTE-OFF" = "O controle pelo Apple Watch será desativado e este iPad removerá a autorização concedida ao Apple Watch.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restaurar";
 "SLUG-BACKUP-RESTORED" = "Backup restaurado";
 "SLUG-BACKUP-RESTORE-FAILED" = "Não foi possível restaurar o backup";

@@ -497,6 +497,22 @@ Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-ACC-COMPLICATION-HINT"                     =   "Öffnet die Timer-Steuerung auf dieser Apple Watch.";
 "SLUG-ACC-COMPLICATION-UNAVAILABLE-VALUE"        =   "Timer nicht verfügbar";
 
+// MARK: Timer Group Files
+// %ld is the one-based group number in the editor.
+
+"SLUG-ACC-GROUP-FILES-LABEL" = "Timergruppe importieren oder exportieren";
+"SLUG-ACC-GROUP-FILES-HINT" = "Öffnet ein Menü, um die ausgewählte Gruppe zu exportieren oder eine Gruppe aus einer Datei zu importieren.";
+"SLUG-GROUP-EXPORT" = "Ausgewählte Gruppe exportieren…";
+"SLUG-GROUP-IMPORT" = "Gruppe importieren…";
+"SLUG-GROUP-FILENAME" = "RVT-Gruppe %ld";
+"SLUG-GROUP-IMPORT-TITLE" = "Timergruppe importieren?";
+"SLUG-GROUP-APPEND" = "Am Ende hinzufügen";
+"SLUG-GROUP-REPLACE" = "Gruppe %ld ersetzen";
+"SLUG-GROUP-EXPORT-FAILED" = "Timergruppe konnte nicht exportiert werden";
+"SLUG-GROUP-IMPORT-FAILED" = "Timergruppe konnte nicht importiert werden";
+"SLUG-GROUP-UNSUPPORTED" = "Diese Gruppe erfordert eine andere Version von RVT.";
+"SLUG-GROUP-INVALID" = "Diese Datei enthält keine gültige RVT-Timergruppe.";
+
 // MARK: Timer Backup
 
 "SLUG-BACKUP-EXPORT" = "Backup exportieren";
@@ -510,6 +526,8 @@ Tippe auf das Zahnrad, um Software-Hinweise und Lizenzen zu sehen.";
 "SLUG-BACKUP-INVALID" = "Diese Datei ist kein gültiges RVT-Timer-Backup.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Timer-Backup wiederherstellen?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Timer (%1$ld) · Gruppen (%2$ld)\nBeim Wiederherstellen werden deine aktuellen Timer und Einstellungen ersetzt.";
+"SLUG-BACKUP-REMOTE-ON" = "Die Steuerung per Apple Watch wird aktiviert. Apple Watches in der Nähe können dieses iPad finden und die Steuerung des Timers anfordern.";
+"SLUG-BACKUP-REMOTE-OFF" = "Die Steuerung per Apple Watch wird deaktiviert und die gespeicherte Freigabe für die Apple Watch wird entfernt.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Wiederherstellen";
 "SLUG-BACKUP-RESTORED" = "Timer-Backup wiederhergestellt";
 "SLUG-BACKUP-RESTORE-FAILED" = "Timer-Backup konnte nicht wiederhergestellt werden";

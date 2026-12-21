@@ -15,7 +15,10 @@ iPhone and iPad require iOS 17 or iPadOS 17 or later. The companion app requires
 
 - Use **Combine Timers** to display a timer group as one countdown. In the timer editor, use **Start in Warning** or **Start in Final** to choose the starting phase.
 - Use RVT Remote to control the timer on a paired iPhone or nearby iPad. The Apple Watch complication shows the remaining time and marks the warning and final phases.
-- Open **About This App** to export or restore a `.rvtbackup` file. Restoring a backup replaces the current timers and settings.
+- In the Group Editor, use the arrows beside Settings to export a `.rvtgroup` file with the selected group's timers, display, alarms, and transition sound. Import a group to replace the selected row or add it at the end.
+- Drag the space beside a group's timers into Files or Finder to save a copy. Drop the row within the Group Editor to reorder it.
+- Open **About This App** to export or restore a `.rvtbackup` file with all groups and timer settings. Restoring a backup replaces the current timers and settings.
+- Open either file directly from Files or Finder, or drag it onto the RVT window on iPad or Mac. RVT asks you to confirm the import or restore.
 - Find dependency credits and the app source link under **RVT** in the system Settings app.
 - The app supports English, French, German, Italian, Brazilian Portuguese, and European Spanish.
 

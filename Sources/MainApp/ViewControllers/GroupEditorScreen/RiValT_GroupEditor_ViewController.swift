@@ -31,7 +31,8 @@ import RVS_UIKit_Toolbox
  When the rightmost timer ends, the "alarm sound" is played.
  
  The user can drag timers around, by long-pressing on a timer. The timer can move within a group, or from one group to another.
- Long-pressing the space around the timers selects that row and lifts the whole group for vertical reordering.
+ Dragging the space around the timers lifts a whole group. Drop it in the list to reorder it,
+ or in Files or Finder to save a copy.
  
  Groups can have options specified, that apply to all timers in a group. When a timer is moved from one group to another, it adapts to the group setings for the new group.
  
@@ -47,6 +48,11 @@ import RVS_UIKit_Toolbox
  Tapping an unselected row's background selects the group's first timer.
  In the selected row, only the background to the right of the last timer selects the first timer.
  
+ ## GROUP FILES
+
+ The arrows beside Settings open a menu to export the selected group or import a group from a file.
+ Imports can replace the selected group or add a new group at the end.
+
  ## GLOBAL SETTINGS
  
  In the left of the Navigation Bar, is a "gear" icon. This displays a popover, with checkboxes that affect options for the entire app (not just single groups).
@@ -270,6 +276,8 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
      */
     @IBOutlet weak var settingsBarButtonItem: UIBarButtonItem?
 
+    private let groupFilePicker = RiValT_TimerFilePicker()
+
     /* ############################################################## */
     /// The selected group's summary, overlaid on the scrolling timer matrix.
     @IBOutlet private weak var groupSummaryLabel: UILabel?
@@ -362,28 +370,22 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     /** Gives every completed or cancelled drag a single, strong impact. */
     private let _dragEndFeedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
 
-    /// The preview and placement state for a drag of an entire group.
+    /// Geometry of a lifted row, in the original collection layout.
     private struct GroupDrag {
         /// The original group being moved.
         let group: TimerGroup
         /// The group's section index when the drag began.
         let source: Int
-        /// The current proposed section for the group.
-        var destination: Int
         /// The original row rectangle in collection view coordinates.
         let frame: CGRect
         /// The vertical offset from the touch to the row's center.
         let grabOffsetY: CGFloat
-        /// The rendered row that follows the touch.
-        let preview: UIView
-        /// The recognizer that supplies the drag state and touch position.
-        let gesture: UILongPressGestureRecognizer
+        /// A local destination exists only while hovering over the editor.
+        var destination: Int?
     }
 
     /// The active whole-group drag, if any.
     private var _groupDrag: GroupDrag?
-    /// The display link that drives edge scrolling during a group drag.
-    private var _groupScrollLink: CADisplayLink?
     
     /* ############################################################## */
     /**
@@ -434,14 +436,15 @@ extension RiValT_GroupEditor_ViewController {
         self.collectionView?.addGestureRecognizer(doubleTapper)
         self.rowDoubleTapRecognizer = doubleTapper
 
-        let groupPress = UILongPressGestureRecognizer(target: self, action: #selector(groupLongPressed))
-        groupPress.delegate = self
-        self.collectionView?.addGestureRecognizer(groupPress)
-        doubleTapper.require(toFail: groupPress)
+        // The collection view owns individual timer drags. Its parent handles the row backgrounds.
+        let groupDrag = UIDragInteraction(delegate: self)
+        groupDrag.isEnabled = true
+        self.view.addInteraction(groupDrag)
         self._trashLongPress.delegate = self
         self.toolbar?.addGestureRecognizer(self._trashLongPress)
         self.settingsBarButtonItem?.accessibilityLabel = "SLUG-ACC-SETTINGS-BUTTON-LABEL".localizedVariant
         self.settingsBarButtonItem?.accessibilityHint = "SLUG-ACC-SETTINGS-BUTTON-HINT".localizedVariant
+        self.configureGroupFileButton()
         self.toolbarDeleteButton?.accessibilityIdentifier = "targetItem"
         self.toolbarDeleteButton?.accessibilityLabel = "SLUG-ACC-TOOLBAR-DELETE-LABEL".localizedVariant
         self.toolbarDeleteButton?.accessibilityHint = "SLUG-ACC-TOOLBAR-DELETE-HINT".localizedVariant
@@ -789,15 +792,15 @@ extension RiValT_GroupEditor_ViewController {
             section.decorationItems = [background]
             section.visibleItemsInvalidationHandler = { [weak self] items, _, _ in
                 guard let self else { return }
-                guard let drag = self._groupDrag else {
+                guard let drag = self._groupDrag, let destination = drag.destination else {
                     self.applyTimerDropLayout(to: items, in: inSection)
                     return
                 }
-                // Slide the intervening rows into the vacated slot. The lifted row travels in a separate view.
+                // Slide the intervening rows into the vacated slot. UIKit carries the lifted row.
                 var offset: CGFloat = 0
-                if inSection > drag.source && inSection <= drag.destination {
+                if inSection > drag.source && inSection <= destination {
                     offset = -drag.frame.height
-                } else if inSection >= drag.destination && inSection < drag.source {
+                } else if inSection >= destination && inSection < drag.source {
                     offset = drag.frame.height
                 }
                 for item in items {
@@ -1279,9 +1282,74 @@ extension RiValT_GroupEditor_ViewController {
 }
 
 /* ###################################################################################################################################### */
+// MARK: Importing and exporting a single group
+/* ###################################################################################################################################### */
+extension RiValT_GroupEditor_ViewController {
+    private typealias GroupFile = RiValT_TimerBackup.GroupFile
+
+    /// Keeps Settings at the leading edge and offers both file actions beside it.
+    private func configureGroupFileButton() {
+        let export = UIAction(title: "SLUG-GROUP-EXPORT".localizedVariant, image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+            self?.exportSelectedGroup()
+        }
+        let choose = UIAction(title: "SLUG-GROUP-IMPORT".localizedVariant, image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
+            self?.chooseGroupFile()
+        }
+        let image = UIImage(systemName: "arrow.up.arrow.down.square", withConfiguration: UIImage.SymbolConfiguration(scale: .large))
+        let button = UIBarButtonItem(image: image, menu: UIMenu(children: [export, choose]))
+        button.tintColor = .accent
+        button.accessibilityLabel = "SLUG-ACC-GROUP-FILES-LABEL".localizedVariant
+        button.accessibilityHint = "SLUG-ACC-GROUP-FILES-HINT".localizedVariant
+        navigationItem.leftBarButtonItems = [settingsBarButtonItem, button].compactMap { $0 }
+    }
+
+    private func groupFilename(at index: Int, draggedAt date: Date? = nil) -> String {
+        var name = String.localizedStringWithFormat("SLUG-GROUP-FILENAME".localizedVariant, index + 1)
+        if let date {
+            // Files can reject a second drop with the same name. Dragging skips the editable Save dialog.
+            let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+                .time(includingFractionalSeconds: false).dateTimeSeparator(.space)
+            let stamp = date.formatted(format)
+            name += " " + stamp.replacingOccurrences(of: ":", with: ".")
+        }
+        return "\(name).\(GroupFile.fileExtension)"
+    }
+
+    private func exportSelectedGroup() {
+        guard let group = timerModel.selectedGroup, let index = group.index else { return }
+        do {
+            try groupFilePicker.export(GroupFile(group).encoded(), as: groupFilename(at: index), from: self)
+        } catch {
+            showTimerFileMessage("SLUG-GROUP-EXPORT-FAILED".localizedVariant)
+        }
+    }
+
+    private func chooseGroupFile() {
+        groupFilePicker.chooseFile(.group, from: self)
+    }
+
+    /// Shows the newly selected timer after a group import or a full restore.
+    func revealImportedTimer() {
+        // A file can launch RVT before the first collection view layout. Let the normal
+        // layout pass scroll once the new section and its items actually exist.
+        _lastScrollPos = nil
+        updateSnapshot(reloadingData: true)
+        view.setNeedsLayout()
+    }
+}
+
+/* ###################################################################################################################################### */
 // MARK: Moving a whole group
 /* ###################################################################################################################################### */
 extension RiValT_GroupEditor_ViewController: UIGestureRecognizerDelegate {
+    /// Consume holds even in the last group so releasing cannot trigger a single-timer deletion prompt.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === _trashLongPress, let toolbar, let item = toolbarDeleteButton, item.isEnabled else { return false }
+        return item.frame(in: toolbar)?.contains(touch.location(in: toolbar)) == true
+    }
+}
+
+extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
     /// Returns the layout rectangle of the group decoration at a section index.
     private func groupFrame(at section: Int) -> CGRect? {
         self.collectionView?.collectionViewLayout.layoutAttributesForDecorationView(
@@ -1289,136 +1357,82 @@ extension RiValT_GroupEditor_ViewController: UIGestureRecognizerDelegate {
         )?.frame
     }
 
-    /// Finds the touched group when the press is on its background.
-    private func groupSectionForDrag(at point: CGPoint) -> Int? {
-        guard let collectionView, let model = self.timerModel, model.count > 1,
-              self._groupDrag == nil, self._timerDragSession == nil,
-              !collectionView.hasActiveDrag, !collectionView.hasActiveDrop else { return nil }
-        if let indexPath = collectionView.indexPathForItem(at: point), model.isValid(indexPath: indexPath) {
-            return nil
+    /// The space beside a group's timers is draggable even if this is the only group.
+    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        guard let collectionView, let model = timerModel, !isReorderingTimers, !collectionView.hasActiveDrag else { return [] }
+        let point = session.location(in: collectionView)
+        if let path = collectionView.indexPathForItem(at: point), model.isValid(indexPath: path) { return [] }
+        guard collectionView.bounds.inset(by: collectionView.adjustedContentInset).contains(point),
+              let source = (0..<model.count).first(where: { groupFrame(at: $0)?.contains(point) == true }),
+              let row = groupFrame(at: source), row.height > 0 else { return [] }
+
+        let group = model[source]
+        if !group.isSelected {
+            selectTimerForDrag(at: IndexPath(item: 0, section: source), in: collectionView)
         }
-        return (0..<model.count).first { self.groupFrame(at: $0)?.contains(point) == true }
+        let frame = CGRect(x: collectionView.bounds.minX, y: row.minY, width: collectionView.bounds.width, height: row.height)
+        session.localContext = GroupDrag(group: group, source: source, frame: frame, grabOffsetY: frame.midY - point.y)
+        let provider = GroupFile(group).itemProvider(named: groupFilename(at: source, draggedAt: .now))
+        return [UIDragItem(itemProvider: provider)]
     }
 
-    /// Limits each long press to its toolbar item or group background.
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        if gestureRecognizer === self._trashLongPress {
-            guard let toolbar, let item = self.toolbarDeleteButton, item.isEnabled else { return false }
-            // Consume holds even in the last group so releasing cannot trigger a single-timer deletion prompt.
-            return item.frame(in: toolbar)?.contains(touch.location(in: toolbar)) == true
+    /// Lift the selected row as a single image with the original grab point.
+    func dragInteraction(_ interaction: UIDragInteraction, previewForLifting item: UIDragItem, session: UIDragSession) -> UITargetedDragPreview? {
+        guard let drag = session.localContext as? GroupDrag, let collectionView else { return nil }
+        let frame = drag.frame
+        let image = UIGraphicsImageRenderer(size: frame.size).image { context in
+            context.cgContext.translateBy(x: -frame.minX, y: -frame.minY)
+            collectionView.layer.render(in: context.cgContext)
         }
-        return self.groupSectionForDrag(at: touch.location(in: self.collectionView)) != nil
+        let preview = UIImageView(image: image)
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        parameters.visiblePath = UIBezierPath(roundedRect: preview.bounds, cornerRadius: SectionBackgroundView.rowCornerRadius)
+        let target = UIDragPreviewTarget(container: collectionView, center: CGPoint(x: frame.midX, y: frame.midY))
+        return UITargetedDragPreview(view: preview, parameters: parameters, target: target)
     }
 
-    /// Starts, updates, commits, or cancels a whole-group drag as the long press changes state.
-    @objc func groupLongPressed(_ gesture: UILongPressGestureRecognizer) {
-        guard let collectionView else { return }
-        switch gesture.state {
-        case .began:
-            let point = gesture.location(in: collectionView)
-            guard let source = self.groupSectionForDrag(at: point), let row = self.groupFrame(at: source) else { return }
-            let group = self.timerModel[source]
-            if !group.isSelected {
-                self.selectTimerForDrag(at: IndexPath(item: 0, section: source), in: collectionView)
-            }
-            let frame = CGRect(x: collectionView.bounds.minX, y: row.minY, width: collectionView.bounds.width, height: row.height)
-            let image = UIGraphicsImageRenderer(size: frame.size).image { context in
-                context.cgContext.translateBy(x: -frame.minX, y: -frame.minY)
-                collectionView.layer.render(in: context.cgContext)
-            }
-            let preview = UIImageView(image: image)
-            preview.frame = collectionView.convert(frame, to: self.view)
-            preview.isUserInteractionEnabled = false
-            preview.accessibilityElementsHidden = true
-            preview.layer.shadowPath = UIBezierPath(roundedRect: preview.bounds, cornerRadius: SectionBackgroundView.rowCornerRadius).cgPath
-            preview.layer.shadowOpacity = 0.45
-            preview.layer.shadowRadius = 8
-            preview.layer.shadowOffset = CGSize(width: 0, height: 4)
-            // The list clips its edges. Lift above it so the shadow and enlarged row have room to draw.
-            self.view.insertSubview(preview, aboveSubview: collectionView)
-            self._groupDrag = GroupDrag(group: group, source: source, destination: source, frame: frame,
-                                        grabOffsetY: frame.midY - point.y, preview: preview, gesture: gesture)
-            collectionView.collectionViewLayout.invalidateLayout()
-            if !UIAccessibility.isReduceMotionEnabled {
-                // Cap the expansion on wider displays to keep the lifted row inside the side margins.
-                let scale = min(1.04, 1 + 24 / frame.width)
-                UIView.animate(withDuration: 0.18, delay: 0, options: .curveEaseOut) {
-                    preview.transform = CGAffineTransform(scaleX: scale, y: scale)
-                }
-            }
-            self.impactHaptic(1.0)
-            self._dragEndFeedbackGenerator.prepare()
-            let link = CADisplayLink(target: self, selector: #selector(scrollDuringGroupDrag))
-            link.preferredFramesPerSecond = 30
-            link.add(to: .main, forMode: .common)
-            self._groupScrollLink = link
+    func dragInteraction(_ interaction: UIDragInteraction, prefersFullSizePreviewsFor session: UIDragSession) -> Bool { true }
 
-        case .changed:
-            updateGroupDragPosition()
-        case .ended:
-            updateGroupDragPosition()
-            finishGroupDrag(commit: true)
-        case .cancelled, .failed:
-            finishGroupDrag(commit: false)
-        default:
-            break
+    func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: UIDragSession) {
+        guard let drag = session.localContext as? GroupDrag else { return }
+        _groupDrag = drag
+        impactHaptic(1.0)
+        _dragEndFeedbackGenerator.prepare()
+    }
+
+    /// Only the collection view's local drop handler commits a move. Copies and cancellations keep the source.
+    func dragInteraction(_ interaction: UIDragInteraction, session: UIDragSession, didEndWith operation: UIDropOperation) {
+        finishGroupDrag(commit: false)
+    }
+
+    /// Shift intervening rows when the preview crosses a row boundary. The Add Group row is excluded.
+    private func updateGroupDragPosition(at point: CGPoint?) {
+        guard let drag = _groupDrag, let collectionView else { return }
+        let destination = point.map { location in
+            let offset = (location.y + drag.grabOffsetY - drag.frame.midY) / drag.frame.height
+            return min(timerModel.count - 1, max(0, drag.source + Int(offset.rounded())))
         }
+        guard destination != drag.destination else { return }
+        _groupDrag?.destination = destination
+        collectionView.collectionViewLayout.invalidateLayout()
+        if destination != nil, drag.destination != nil { selectionHaptic() }
     }
 
-    /// Moves the row preview and updates the proposed destination when it crosses a section boundary.
-    private func updateGroupDragPosition() {
-        guard let drag = self._groupDrag, let collectionView else { return }
-        // All group rows have the same layout height. The trailing Add Group row is outside the reorderable range.
-        let firstCenter = drag.frame.midY - CGFloat(drag.source) * drag.frame.height
-        let lastCenter = firstCenter + CGFloat(self.timerModel.count - 1) * drag.frame.height
-        let fingerY = drag.gesture.location(in: collectionView).y
-        let centerY = min(lastCenter, max(firstCenter, fingerY + drag.grabOffsetY))
-        drag.preview.center = collectionView.convert(CGPoint(x: drag.frame.midX, y: centerY), to: self.view)
-        let destination = Int(((centerY - firstCenter) / drag.frame.height).rounded())
-        if destination != drag.destination {
-            self._groupDrag?.destination = destination
-            collectionView.collectionViewLayout.invalidateLayout()
-            self.selectionHaptic()
-        }
-    }
-
-    /// Scroll vertically while the finger rests near an edge, including when there are no new touch events.
-    @objc private func scrollDuringGroupDrag(_ link: CADisplayLink) {
-        guard let drag = self._groupDrag, let collectionView else { return }
-        let inset = collectionView.adjustedContentInset
-        let top = collectionView.bounds.minY + inset.top
-        let bottom = collectionView.bounds.maxY - inset.bottom
-        let edge = min(48, (bottom - top) / 4)
-        guard edge > 0 else { return }
-        let fingerY = drag.gesture.location(in: collectionView).y
-        let above = max(0, top + edge - fingerY)
-        let below = max(0, fingerY - (bottom - edge))
-        let speed = min(1, max(-1, (below - above) / edge)) * 360  // Points per second.
-        let offset = collectionView.contentOffset
-        let distance = speed * CGFloat(link.targetTimestamp - link.timestamp)
-        let maxY = collectionView.contentSize.height - collectionView.bounds.height + inset.bottom
-        let y = max(-inset.top, min(maxY, offset.y + distance))
-        guard y != offset.y else { return }
-        collectionView.setContentOffset(CGPoint(x: offset.x, y: y), animated: false)
-        updateGroupDragPosition()
-    }
-
-    /// Clears the drag and commits the reorder if requested and the group is still at its original section.
     private func finishGroupDrag(commit: Bool) {
-        guard let drag = self._groupDrag else { return }
-        self._groupScrollLink?.invalidate()
-        self._groupScrollLink = nil
-        self._groupDrag = nil
-        drag.preview.removeFromSuperview()
-        let boundary = drag.destination > drag.source ? drag.destination + 1 : drag.destination
-        if commit, drag.group.index == drag.source, self.timerModel.moveGroup(from: drag.source, before: boundary) {
-            self.updateSnapshot()
+        guard let drag = _groupDrag else { return }
+        _groupDrag = nil
+        if commit, let destination = drag.destination, drag.group.index == drag.source {
+            let boundary = destination > drag.source ? destination + 1 : destination
+            if timerModel.moveGroup(from: drag.source, before: boundary) {
+                updateSnapshot()
+            }
         }
-        self.updateSettings()
-        self.createLayout()
-        self.collectionView?.reloadData()
-        self.view.setNeedsLayout()
-        self._dragEndFeedbackGenerator.impactOccurred(intensity: 1.0)
+        updateSettings()
+        createLayout()
+        collectionView?.reloadData()
+        view.setNeedsLayout()
+        _dragEndFeedbackGenerator.impactOccurred(intensity: 1.0)
     }
 }
 
@@ -1514,20 +1528,25 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDragDelegate {
 // MARK: UICollectionViewDropDelegate Conformance
 /* ###################################################################################################################################### */
 extension RiValT_GroupEditor_ViewController: UICollectionViewDropDelegate {
-    /// Only timer drags that started in this editor can change the matrix.
+    /// Only local timer and group drags can change the matrix. External files go through the window's importer.
     func collectionView(_ inCollectionView: UICollectionView, canHandle inSession: UIDropSession) -> Bool {
         guard let dragSession = inSession.localDragSession else { return false }
-        return self._timerDragSession === dragSession
+        return _timerDragSession === dragSession || dragSession.localContext is GroupDrag
     }
 
     /// Clears the proposed insertion when a timer leaves the drop area.
     func collectionView(_ inCollectionView: UICollectionView, dropSessionDidExit inSession: UIDropSession) {
+        if inSession.localDragSession?.localContext is GroupDrag {
+            updateGroupDragPosition(at: nil)
+            return
+        }
         self.setInsertionPreview(nil)
         self.updateDropPosition(nil)
     }
 
     /// Refreshes the cells when the timer drop animation ends.
     func collectionView(_ inCollectionView: UICollectionView, dropSessionDidEnd inSession: UIDropSession) {
+        guard !(inSession.localDragSession?.localContext is GroupDrag) else { return }
         // Refresh selection once UIKit has finished animating the drop.
         if self._timerDragSession == nil {
             self.updateSnapshot(reloadingData: true)
@@ -1548,6 +1567,10 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDropDelegate {
                         dropSessionDidUpdate inSession: UIDropSession,
                         withDestinationIndexPath _: IndexPath?
     ) -> UICollectionViewDropProposal {
+        if inSession.localDragSession?.localContext is GroupDrag, _groupDrag != nil {
+            updateGroupDragPosition(at: inSession.location(in: inCollectionView))
+            return UICollectionViewDropProposal(operation: .move, intent: .unspecified)
+        }
         guard let source = inSession.localDragSession?.localContext as? TimerDragSource,
               let timer = inSession.items.first?.localObject as? Timer,
               self.timerModel.getTimer(at: source.indexPath) === timer
@@ -1574,6 +1597,13 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDropDelegate {
     func collectionView(_ inCollectionView: UICollectionView,
                         performDropWith inCoordinator: UICollectionViewDropCoordinator
     ) {
+        if inCoordinator.session.localDragSession?.localContext is GroupDrag {
+            guard let drag = _groupDrag, let destination = drag.destination, let item = inCoordinator.items.first else { return }
+            let center = CGPoint(x: drag.frame.midX, y: drag.frame.midY + CGFloat(destination - drag.source) * drag.frame.height)
+            inCoordinator.drop(item.dragItem, to: UIDragPreviewTarget(container: inCollectionView, center: center))
+            finishGroupDrag(commit: true)
+            return
+        }
         guard let position = self._dropPosition,
               let source = (inCoordinator.session.localDragSession?.localContext as? TimerDragSource)?.indexPath,
               let item = inCoordinator.items.first, let timer = item.dragItem.localObject as? Timer,

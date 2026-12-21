@@ -2,6 +2,35 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>RVT Timer Group</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.riftvalleysoftware.rivalt.timer-group</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>RVT Timer Backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.riftvalleysoftware.rivalt.timer-backup</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -43,16 +72,31 @@
 	</array>
 	<key>UIDesignRequiresCompatibility</key>
 	<false/>
+	<!-- Declare the JSON documents as data so Quick Look displays their icons.
+	     Files uses the bundled PNGs and Finder uses the matching icon sets. -->
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
 			<key>UTTypeConformsTo</key>
 			<array>
-				<string>public.json</string>
+				<string>public.data</string>
 				<string>public.content</string>
 			</array>
 			<key>UTTypeDescription</key>
 			<string>RVT Timer Backup</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>RVTBackup.png</string>
+			</array>
+			<key>UTTypeIcons</key>
+			<dict>
+				<key>UTTypeIconBadgeName</key>
+				<string>RVTBackup</string>
+				<key>UTTypeIconText</key>
+				<string>RVTBACKUP</string>
+				<key>UTTypeSymbolName</key>
+				<string>archivebox.fill</string>
+			</dict>
 			<key>UTTypeIdentifier</key>
 			<string>com.riftvalleysoftware.rivalt.timer-backup</string>
 			<key>UTTypeTagSpecification</key>
@@ -61,6 +105,37 @@
 				<array>
 					<string>rvtbackup</string>
 					<string>rivaltbackup</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>RVT Timer Group</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>RVTGroup.png</string>
+			</array>
+			<key>UTTypeIcons</key>
+			<dict>
+				<key>UTTypeIconBadgeName</key>
+				<string>RVTGroup</string>
+				<key>UTTypeIconText</key>
+				<string>RVTGROUP</string>
+				<key>UTTypeSymbolName</key>
+				<string>timer</string>
+			</dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.riftvalleysoftware.rivalt.timer-group</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rvtgroup</string>
 				</array>
 			</dict>
 		</dict>

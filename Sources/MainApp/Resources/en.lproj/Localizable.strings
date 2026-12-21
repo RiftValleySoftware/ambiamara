@@ -497,6 +497,22 @@ Tap the gear for software credits and licenses.";
 "SLUG-ACC-COMPLICATION-HINT"                     =   "Opens the timer remote on this Watch.";
 "SLUG-ACC-COMPLICATION-UNAVAILABLE-VALUE"        =   "Timer unavailable";
 
+// MARK: Timer Group Files
+// %ld is the one-based group number in the editor.
+
+"SLUG-ACC-GROUP-FILES-LABEL" = "Import or Export a Timer Group";
+"SLUG-ACC-GROUP-FILES-HINT" = "Opens a menu to export the selected group or import a group from a file.";
+"SLUG-GROUP-EXPORT" = "Export Selected Group…";
+"SLUG-GROUP-IMPORT" = "Import Group…";
+"SLUG-GROUP-FILENAME" = "RVT Group %ld";
+"SLUG-GROUP-IMPORT-TITLE" = "Import Timer Group?";
+"SLUG-GROUP-APPEND" = "Add to End";
+"SLUG-GROUP-REPLACE" = "Replace Group %ld";
+"SLUG-GROUP-EXPORT-FAILED" = "Couldn’t Export Timer Group";
+"SLUG-GROUP-IMPORT-FAILED" = "Couldn’t Import Timer Group";
+"SLUG-GROUP-UNSUPPORTED" = "This group requires a different version of RVT.";
+"SLUG-GROUP-INVALID" = "This file isn’t a valid RVT timer group.";
+
 // MARK: Timer Backup
 
 "SLUG-BACKUP-EXPORT" = "Export Backup";
@@ -510,6 +526,8 @@ Tap the gear for software credits and licenses.";
 "SLUG-BACKUP-INVALID" = "This file isn’t a valid RVT timer backup.";
 "SLUG-BACKUP-RESTORE-TITLE" = "Restore Timer Backup?";
 "SLUG-BACKUP-RESTORE-CONFIRMATION" = "Timers (%1$ld) · Groups (%2$ld)\nRestoring replaces your current timers and settings.";
+"SLUG-BACKUP-REMOTE-ON" = "Watch Remote will turn on. Nearby Apple Watches will be able to find this iPad and request control.";
+"SLUG-BACKUP-REMOTE-OFF" = "Watch Remote will turn off and this iPad will forget its approved Apple Watch.";
 "SLUG-BACKUP-RESTORE-ACTION" = "Restore";
 "SLUG-BACKUP-RESTORED" = "Timer Backup Restored";
 "SLUG-BACKUP-RESTORE-FAILED" = "Couldn’t Restore Timer Backup";

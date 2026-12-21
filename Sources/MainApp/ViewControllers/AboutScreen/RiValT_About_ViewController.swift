@@ -9,7 +9,6 @@
  */
 
 import UIKit
-import UniformTypeIdentifiers
 import RVS_Generic_Swift_Toolbox
 import RVS_UIKit_Toolbox
 
@@ -38,8 +37,7 @@ class RiValT_About_ViewController: RiValT_Base_ViewController {
     /// The two backup buttons, arranged to fit their localized titles.
     private weak var backupButtons: UIStackView?
 
-    /// The temporary directory backing the active export picker.
-    private var exportDirectory: URL?
+    private let filePicker = RiValT_TimerFilePicker()
 }
 
 /* ###################################################################################################################################### */
@@ -104,7 +102,7 @@ extension RiValT_About_ViewController {
     }
 }
 
-extension RiValT_About_ViewController: UIDocumentPickerDelegate {
+extension RiValT_About_ViewController {
     /// Lays out the privacy link and the backup actions.
     private func configureAboutActions() {
         guard let backupActions else { return }
@@ -204,110 +202,18 @@ extension RiValT_About_ViewController: UIDocumentPickerDelegate {
 
     /// Writes a dated backup to a temporary folder and offers it to the document picker.
     private func exportTimerBackup() {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        exportDirectory = directory
         do {
             let backup = try RiValT_Settings().timerBackup(for: timerModel)
             let day = backup.exportedAt.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateSeparator(.dash))
             let filename = String(format: "SLUG-BACKUP-FILENAME".localizedVariant, day)
-            let file = directory.appendingPathComponent(filename).appendingPathExtension(RiValT_TimerBackup.fileExtension)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-            try backup.encoded().write(to: file, options: .atomic)
-            showPicker(UIDocumentPickerViewController(forExporting: [file], asCopy: true))
+            try filePicker.export(backup.encoded(), as: "\(filename).\(RiValT_TimerBackup.fileExtension)", from: self)
         } catch {
-            removeExportDirectory()
-            showBackupMessage("SLUG-BACKUP-EXPORT-FAILED".localizedVariant)
+            showTimerFileMessage("SLUG-BACKUP-EXPORT-FAILED".localizedVariant)
         }
     }
 
     /// Presents a document picker restricted to timer backup files.
     private func chooseTimerBackup() {
-        let type = UTType(exportedAs: RiValT_TimerBackup.typeIdentifier, conformingTo: .json)
-        showPicker(UIDocumentPickerViewController(forOpeningContentTypes: [type], asCopy: true))
-    }
-
-    /// Configures delegate callbacks before presenting a backup document picker.
-    private func showPicker(_ picker: UIDocumentPickerViewController) {
-        picker.delegate = self
-        picker.presentationController?.delegate = self
-        present(picker, animated: true)
-    }
-
-    /// Removes the temporary export if the user cancels the picker.
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        removeExportDirectory()
-    }
-
-    /// Removes the temporary export after an interactive dismissal.
-    @objc func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        removeExportDirectory()
-    }
-
-    /// Cleans up a completed export or validates the chosen restore file after closing the picker.
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        if exportDirectory != nil {
-            removeExportDirectory()
-            return
-        }
-        guard let file = urls.first else { return }
-        let result = Result { try RiValT_TimerBackup.decode(Data(contentsOf: file)) }
-        let showResult: () -> Void = { [weak self] in self?.showRestoreResult(result) }
-        if controller.isBeingDismissed, let transition = controller.transitionCoordinator {
-            transition.animate(alongsideTransition: nil) { _ in showResult() }
-        } else if controller.presentingViewController != nil {
-            controller.dismiss(animated: true, completion: showResult)
-        } else {
-            showResult()
-        }
-    }
-
-    /// Removes the temporary export directory and clears the reference to it.
-    private func removeExportDirectory() {
-        guard let exportDirectory else { return }
-        try? FileManager.default.removeItem(at: exportDirectory)
-        self.exportDirectory = nil
-    }
-
-    /// Requests confirmation for a valid restore or shows the appropriate validation error.
-    private func showRestoreResult(_ result: Result<RiValT_TimerBackup, Error>) {
-        switch result {
-        case .success(let backup):
-            confirmRestore(backup)
-        case .failure(RiValT_TimerBackup.BackupError.unsupportedVersion):
-            showBackupMessage("SLUG-BACKUP-UNSUPPORTED".localizedVariant)
-        case .failure:
-            showBackupMessage("SLUG-BACKUP-INVALID".localizedVariant)
-        }
-    }
-
-    /// Shows how many presets and groups will replace the current setup and asks for confirmation.
-    private func confirmRestore(_ backup: RiValT_TimerBackup) {
-        let message = String(format: "SLUG-BACKUP-RESTORE-CONFIRMATION".localizedVariant, locale: .current,
-                             backup.timerCount, backup.groupCount)
-        let alert = UIAlertController(title: "SLUG-BACKUP-RESTORE-TITLE".localizedVariant, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "SLUG-CANCEL-BUTTON-TEXT".localizedVariant, style: .cancel))
-        alert.addAction(UIAlertAction(title: "SLUG-BACKUP-RESTORE-ACTION".localizedVariant, style: .destructive) { [weak self] _ in
-            self?.restoreTimerBackup(backup)
-        })
-        present(alert, animated: true)
-    }
-
-    /// Applies the confirmed backup, refreshes Watch state, and reports the result.
-    private func restoreTimerBackup(_ backup: RiValT_TimerBackup) {
-        do {
-            try RiValT_Settings().restoreTimerBackup(backup, into: timerModel)
-            // The group editor reloads its snapshot when About is closed.
-            watchDelegate?.publishSnapshot()
-            showBackupMessage("SLUG-BACKUP-RESTORED".localizedVariant)
-        } catch {
-            showBackupMessage("SLUG-BACKUP-RESTORE-FAILED".localizedVariant)
-        }
-    }
-
-    /// Presents a localized backup status or error with a single dismissal action.
-    private func showBackupMessage(_ title: String) {
-        let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "SLUG-OK-BUTTON-TEXT".localizedVariant, style: .default))
-        present(alert, animated: true)
+        filePicker.chooseFile(.backup, from: self)
     }
 }
