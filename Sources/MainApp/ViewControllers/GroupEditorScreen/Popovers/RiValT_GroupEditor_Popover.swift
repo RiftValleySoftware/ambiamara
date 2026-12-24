@@ -19,7 +19,7 @@
 
 import UIKit
 
-/// Shared appearance for the Group Editor's Settings, Display, and Sound popovers.
+/// Shared appearance for the Group Editor's navigation bar popovers.
 class RiValT_GroupEditor_Popover: RiValT_Base_ViewController {
     override var usesBackgroundGradient: Bool { false }
 
@@ -88,6 +88,70 @@ class RiValT_GroupEditor_Popover: RiValT_Base_ViewController {
         if transitionCoordinator?.animateAlongsideTransition(in: background, animation: { _ in self.dimmingView.alpha = alpha }) != true {
             dimmingView.alpha = alpha
         }
+    }
+}
+
+/// Presents the group file actions in the same outlined popover as the editor settings.
+final class RiValT_GroupFile_Popover: RiValT_GroupEditor_Popover {
+    private let actions = UIStackView()
+
+    /// Wait for dismissal before the editor presents a document picker or an error alert.
+    func addAction(title: String, symbol: String, handler: @escaping () -> Void) {
+        var configuration = UIButton.Configuration.plain()
+        configuration.title = title
+        configuration.image = UIImage(systemName: symbol)
+        configuration.imagePadding = 12
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20)
+        configuration.titleLineBreakMode = .byWordWrapping
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
+            guard let self, !isBeingDismissed else { return }
+            dismiss(animated: true, completion: handler)
+        })
+        button.contentHorizontalAlignment = .leading
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        actions.addArrangedSubview(button)
+    }
+
+    override func loadView() {
+        // Keep both actions reachable at accessibility text sizes in short windows.
+        let scrollView = UIScrollView()
+        scrollView.contentInsetAdjustmentBehavior = .never
+        scrollView.delaysContentTouches = false
+        view = scrollView
+        actions.axis = .vertical
+        actions.isLayoutMarginsRelativeArrangement = true
+        actions.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0)
+        actions.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.addSubview(actions)
+        let content = scrollView.contentLayoutGuide
+        NSLayoutConstraint.activate([
+            actions.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            actions.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            actions.topAnchor.constraint(equalTo: content.topAnchor),
+            actions.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            actions.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        ])
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        updatePreferredSize()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updatePreferredSize()
+    }
+
+    private func updatePreferredSize() {
+        let naturalWidth = actions.arrangedSubviews.map { $0.sizeThatFits(UIView.layoutFittingExpandedSize).width }.max() ?? 0
+        let width = adaptivePopoverWidth(for: naturalWidth)
+        let size = actions.systemLayoutSizeFitting(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+        )
+        let preferred = CGSize(width: width, height: ceil(size.height))
+        if preferredContentSize != preferred { preferredContentSize = preferred }
     }
 }
 

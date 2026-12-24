@@ -9,8 +9,55 @@
  */
 
 import UIKit
+import CoreHaptics
 import RVS_Generic_Swift_Toolbox
 import RVS_UIKit_Toolbox
+
+/// Feedback shared by whole-group and individual timer drags.
+@MainActor
+final class RiValT_DragFeedback {
+    private let impact = UIImpactFeedbackGenerator(style: .heavy)
+    private lazy var engine: CHHapticEngine? = {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, let engine = try? CHHapticEngine() else { return nil }
+        engine.playsHapticsOnly = true
+        engine.isAutoShutdownEnabled = true
+        return engine
+    }()
+
+    /// Warm the engine during the press so the impact coincides with the lift.
+    func prepareLift() {
+        engine?.start(completionHandler: nil)
+        impact.prepare()
+    }
+
+    func lift() {
+        defer { impact.prepare() }
+        guard let engine else {
+            impact.impactOccurred()
+            return
+        }
+        do {
+            // A short, low-frequency pulse gives the sharp attack more weight than the drop.
+            let attack = CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 1)
+            ], relativeTime: 0)
+            let weight = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.15)
+            ], relativeTime: 0, duration: 0.035)
+            let pattern = try CHHapticPattern(events: [attack, weight], parameters: [])
+            try engine.start()
+            try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+        } catch {
+            impact.impactOccurred()
+        }
+    }
+
+    func end() {
+        impact.impactOccurred(intensity: 1)
+    }
+}
 
 extension UISegmentedControl {
     /// Some UIKit presentations expose the individual segments as native accessibility elements.

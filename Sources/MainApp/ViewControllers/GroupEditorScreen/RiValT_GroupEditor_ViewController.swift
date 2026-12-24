@@ -53,7 +53,7 @@ import RVS_UIKit_Toolbox
  
  ## GROUP FILES
 
- The arrows beside Settings open a menu to export the selected group or import a group from a file.
+ The arrows beside Settings open a popover to export the selected group or import a group from a file.
  Imports can replace the selected group or add a new group at the end.
 
  ## GLOBAL SETTINGS
@@ -375,8 +375,7 @@ class RiValT_GroupEditor_ViewController: RiValT_Base_ViewController {
     /** The last position that produced feedback, kept through transient invalid proposals. */
     private var _lastDropPosition: DropPosition?
 
-    /** Gives every completed or cancelled drag a single, strong impact. */
-    private let _dragEndFeedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private let _dragFeedback = RiValT_DragFeedback()
 
     /// Geometry of a lifted row, in the original collection layout.
     private struct GroupDrag {
@@ -1181,7 +1180,7 @@ extension RiValT_GroupEditor_ViewController {
             popover.sourceRect = sourceView.convert(item.accessibilityFrame, from: screen.coordinateSpace)
         } else {
             let margins = sourceView.layoutMarginsGuide.layoutFrame
-            let isLeading = item === settingsBarButtonItem
+            let isLeading = navigationItem.leftBarButtonItems?.contains(where: { $0 === item }) == true
             let isLeft = isLeading == (sourceView.effectiveUserInterfaceLayoutDirection == .leftToRight)
             let anchorY = bar?.bounds.maxY ?? sourceView.safeAreaLayoutGuide.layoutFrame.minY
             popover.sourceRect = CGRect(x: isLeft ? margins.minX : margins.maxX, y: anchorY, width: 1, height: 1)
@@ -1335,18 +1334,25 @@ extension RiValT_GroupEditor_ViewController {
 
     /// Keeps Settings at the leading edge and offers both file actions beside it.
     private func configureGroupFileButton() {
-        let export = UIAction(title: "SLUG-GROUP-EXPORT".localizedVariant, image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
-            self?.exportSelectedGroup()
-        }
-        let choose = UIAction(title: "SLUG-GROUP-IMPORT".localizedVariant, image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
-            self?.chooseGroupFile()
-        }
-        let image = UIImage(systemName: "arrow.up.arrow.down.square", withConfiguration: UIImage.SymbolConfiguration(scale: .large))
-        let button = UIBarButtonItem(image: image, menu: UIMenu(children: [export, choose]))
+        let configuration = UIImage.SymbolConfiguration(scale: .large).applying(UIImage.SymbolConfiguration(weight: .light))
+        let image = UIImage(systemName: "arrow.up.arrow.down.square", withConfiguration: configuration)
+        let button = UIBarButtonItem(image: image, style: .plain, target: self, action: #selector(groupFileButtonHit))
         button.tintColor = .accent
         button.accessibilityLabel = "SLUG-ACC-GROUP-FILES-LABEL".localizedVariant
         button.accessibilityHint = "SLUG-ACC-GROUP-FILES-HINT".localizedVariant
         navigationItem.leftBarButtonItems = [settingsBarButtonItem, button].compactMap { $0 }
+    }
+
+    @objc private func groupFileButtonHit(_ item: UIBarButtonItem) {
+        impactHaptic()
+        let controller = RiValT_GroupFile_Popover()
+        controller.addAction(title: "SLUG-GROUP-EXPORT".localizedVariant, symbol: "square.and.arrow.up") { [weak self] in
+            self?.exportSelectedGroup()
+        }
+        controller.addAction(title: "SLUG-GROUP-IMPORT".localizedVariant, symbol: "square.and.arrow.down") { [weak self] in
+            self?.chooseGroupFile()
+        }
+        presentPopover(controller, from: item)
     }
 
     private func groupFilename(at index: Int, draggedAt date: Date? = nil) -> String {
@@ -1568,6 +1574,7 @@ extension RiValT_GroupEditor_ViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if gestureRecognizer === self._groupPan {
             guard touch.type != .indirectPointer else { return false }
+            self._dragFeedback.prepareLift()
             self._swipeStart = touch.location(in: collectionView)
             return true
         }
@@ -1596,6 +1603,8 @@ extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
               let source = (0..<model.count).first(where: { groupFrame(at: $0)?.contains(point) == true }),
               let row = groupFrame(at: source), row.height > 0 else { return [] }
 
+        // Give feedback at pickup, before sessionWillBegin waits for the row to move.
+        _dragFeedback.lift()
         let group = model[source]
         if !group.isSelected {
             selectTimerForDrag(at: IndexPath(item: 0, section: source), in: collectionView)
@@ -1627,8 +1636,6 @@ extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
     func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: UIDragSession) {
         guard let drag = session.localContext as? GroupDrag else { return }
         _groupDrag = drag
-        impactHaptic(1.0)
-        _dragEndFeedbackGenerator.prepare()
     }
 
     /// Only the collection view's local drop handler commits a move. Copies and cancellations keep the source.
@@ -1662,7 +1669,7 @@ extension RiValT_GroupEditor_ViewController: UIDragInteractionDelegate {
         createLayout()
         collectionView?.reloadData()
         view.setNeedsLayout()
-        _dragEndFeedbackGenerator.impactOccurred(intensity: 1.0)
+        _dragFeedback.end()
     }
 }
 
@@ -1690,7 +1697,7 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDragDelegate {
             self.view.setNeedsLayout()
         }
         self.updateSettings()
-        self._dragEndFeedbackGenerator.impactOccurred(intensity: 1.0)
+        self._dragFeedback.end()
     }
 
     /* ############################################################## */
@@ -1738,14 +1745,13 @@ extension RiValT_GroupEditor_ViewController: UICollectionViewDragDelegate {
               let timer = self.timerModel.getTimer(at: inIndexPath),
               let firstColumnCenter = inCollectionView.layoutAttributesForItem(at: firstColumn)?.center.x
         else { return [] }
+        self._dragFeedback.lift()
         let columnWidth = RiValT_BaseCollectionCell.itemSize.widthDimension.dimension
         let spacing = inCollectionView.effectiveUserInterfaceLayoutDirection == .rightToLeft ? -columnWidth : columnWidth
         self._timerDragSession = inSession
         self._lastDropPosition = .timer(inIndexPath)
         inSession.localContext = TimerDragSource(indexPath: inIndexPath, firstColumnCenter: firstColumnCenter, columnSpacing: spacing)
         self.selectTimerForDrag(at: inIndexPath, in: inCollectionView)
-        self.impactHaptic(1.0)
-        self._dragEndFeedbackGenerator.prepare()
         let provider = NSItemProvider(object: timer.id.uuidString as NSString)
         let dragItem = UIDragItem(itemProvider: provider)
         dragItem.localObject = timer
