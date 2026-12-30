@@ -195,6 +195,10 @@ Usa RVT Timer su Apple Watch per controllare il timer sul tuo iPhone abbinato, s
 
 Tocca l’ingranaggio per vedere i crediti e le licenze del software.";
 "SLUG-ABOUT-WEBSITE-LINK"                       =   "Visita il nostro sito web per suggerimenti e altri dettagli.";
+"SLUG-ABOUT-RECIPES"                            =   "Ricette";
+"SLUG-ABOUT-RECIPES-DETAIL"                     =   "Guide passo passo per RVT.";
+"SLUG-ABOUT-PRESETS"                            =   "Timer da scaricare";
+"SLUG-ABOUT-PRESETS-DETAIL"                     =   "Aggiungi timer pronti all’uso.";
 "SLUG-ABOUT-PRIVACY-POLICY"                     =   "Informativa sulla privacy";
 
 // The iPad and Mac setting allows one approved Apple Watch to control this device's timer.

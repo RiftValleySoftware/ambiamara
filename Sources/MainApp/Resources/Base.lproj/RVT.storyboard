@@ -723,8 +723,11 @@
                                                     </userDefinedRuntimeAttribute>
                                                 </userDefinedRuntimeAttributes>
                                             </imageView>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="aBt-gu-Lnk" userLabel="Guide Links">
+                                                <rect key="frame" x="16" y="62" width="361" height="112"/>
+                                            </stackView>
                                             <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" verticalHuggingPriority="249" verticalCompressionResistancePriority="1000" scrollEnabled="NO" editable="NO" text="SLUG-ABOUT-MAIN-TEXT" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="wli-nW-nlY">
-                                                <rect key="frame" x="16" y="62" width="361" height="35.333333333333343"/>
+                                                <rect key="frame" x="16" y="182" width="361" height="35.333333333333343"/>
                                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <accessibility key="accessibilityConfiguration" hint="SLUG-ACC-ABOUT-TEXT-HINT" label="SLUG-ACC-ABOUT-TEXT-LABEL"/>
                                                 <color key="textColor" systemColor="labelColor"/>
@@ -732,7 +735,7 @@
                                                 <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
                                             </textView>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="H8Y-vd-Xmw">
-                                                <rect key="frame" x="16" y="105.33333333333331" width="361" height="591.66666666666674"/>
+                                                <rect key="frame" x="16" y="225.33333333333331" width="361" height="471.66666666666669"/>
                                             </stackView>
                                         </subviews>
                                         <constraints>
@@ -742,7 +745,10 @@
                                             <constraint firstAttribute="trailing" secondItem="wli-nW-nlY" secondAttribute="trailing" constant="16" id="8ZH-7R-2dP"/>
                                             <constraint firstItem="H8Y-vd-Xmw" firstAttribute="trailing" secondItem="wli-nW-nlY" secondAttribute="trailing" id="Ktv-gJ-sDd"/>
                                             <constraint firstItem="H8Y-vd-Xmw" firstAttribute="top" secondItem="wli-nW-nlY" secondAttribute="bottom" constant="8" id="RGz-Cg-t2B"/>
-                                            <constraint firstItem="wli-nW-nlY" firstAttribute="top" secondItem="uQs-qb-BPd" secondAttribute="bottom" constant="8" symbolic="YES" id="hka-Sh-IqZ"/>
+                                            <constraint firstItem="aBt-gu-Lnk" firstAttribute="leading" secondItem="wli-nW-nlY" secondAttribute="leading" id="aBt-gu-Led"/>
+                                            <constraint firstItem="aBt-gu-Lnk" firstAttribute="trailing" secondItem="wli-nW-nlY" secondAttribute="trailing" id="aBt-gu-Trl"/>
+                                            <constraint firstItem="wli-nW-nlY" firstAttribute="top" secondItem="aBt-gu-Lnk" secondAttribute="bottom" constant="8" id="aBt-gu-Bot"/>
+                                            <constraint firstItem="aBt-gu-Lnk" firstAttribute="top" secondItem="uQs-qb-BPd" secondAttribute="bottom" constant="8" symbolic="YES" id="hka-Sh-IqZ"/>
                                             <constraint firstItem="uQs-qb-BPd" firstAttribute="centerX" secondItem="aBt-co-Ntn" secondAttribute="centerX" id="iHY-03-VP0"/>
                                             <constraint firstAttribute="bottom" secondItem="H8Y-vd-Xmw" secondAttribute="bottom" constant="8" id="iKi-BR-5OP"/>
                                         </constraints>
@@ -774,6 +780,7 @@
                     <connections>
                         <outlet property="aboutText" destination="wli-nW-nlY" id="VVO-rg-gqz"/>
                         <outlet property="appIconImageView" destination="uQs-qb-BPd" id="yz2-dY-47P"/>
+                        <outlet property="guideLinks" destination="aBt-gu-Lnk" id="aBt-gu-Out"/>
                         <outlet property="backupActions" destination="H8Y-vd-Xmw" id="FKt-bE-JTX"/>
                     </connections>
                 </viewController>

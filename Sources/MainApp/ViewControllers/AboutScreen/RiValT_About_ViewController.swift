@@ -31,6 +31,12 @@ class RiValT_About_ViewController: RiValT_Base_ViewController {
      */
     @IBOutlet weak var aboutText: UITextView?
 
+    /* ################################################################## */
+    /**
+     Shows the two RVT guide links above the description so they stay easy to find on a small screen.
+     */
+    @IBOutlet private weak var guideLinks: UIStackView?
+
     /// The stack that holds the privacy link, divider, backup help text, and actions.
     @IBOutlet private weak var backupActions: UIStackView?
 
@@ -71,9 +77,22 @@ extension RiValT_About_ViewController {
         }
     }
 
-    /// Reflows the backup buttons when their available width or text size changes.
+    /* ################################################################## */
+    /**
+     Shares a row between the guide links in regular-width layouts. Compact layouts and accessibility
+     text sizes give each link its own row so the localized labels can grow independently.
+     */
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if let guideLinks {
+            // The scroll view can still have its previous width during rotation.
+            let sideBySide = traitCollection.horizontalSizeClass == .regular && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+            let axis: NSLayoutConstraint.Axis = sideBySide ? .horizontal : .vertical
+            if guideLinks.axis != axis {
+                guideLinks.axis = axis
+                guideLinks.distribution = sideBySide ? .fillEqually : .fill
+            }
+        }
         updateBackupButtonLayout()
     }
 
@@ -103,8 +122,65 @@ extension RiValT_About_ViewController {
 }
 
 extension RiValT_About_ViewController {
-    /// Lays out the privacy link and the backup actions.
+    /* ################################################################## */
+    /**
+     Adds a full-width link to a public RVT guide. The subtitle explains what the page offers before the browser opens.
+
+     - parameters:
+       - title: The localized link name shown on the button and announced by VoiceOver.
+       - subtitle: A localized description of the destination.
+       - symbol: The SF Symbol that identifies the resource.
+       - color: The system tint corresponding to the link on the RVT website.
+       - destination: The permanent web address of the index, independent of its current entries.
+     */
+    private func addGuideLink(_ title: String,
+                              subtitle: String,
+                              symbol: String,
+                              color: UIColor,
+                              destination: String) {
+        guard let url = URL(string: destination) else { return }
+
+        var configuration = UIButton.Configuration.tinted()
+        configuration.baseBackgroundColor = color
+        configuration.baseForegroundColor = .label
+        configuration.cornerStyle = .medium
+        configuration.image = UIImage(systemName: symbol)
+        // Keep the icon compact so the text has room to grow at accessibility sizes.
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 20)
+        configuration.imagePadding = 12
+        configuration.title = title
+        configuration.subtitle = subtitle
+        configuration.titleAlignment = .leading
+        configuration.titleLineBreakMode = .byWordWrapping
+        configuration.subtitleLineBreakMode = .byWordWrapping
+
+        let link = UIButton(configuration: configuration, primaryAction: UIAction { _ in
+            UIApplication.shared.open(url)
+        })
+        link.contentHorizontalAlignment = .leading
+        link.accessibilityTraits = .link
+        link.accessibilityLabel = title
+        link.accessibilityHint = subtitle
+        link.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        guideLinks?.addArrangedSubview(link)
+    }
+
+    /* ################################################################## */
+    /**
+     Places the guide links above the About text and the privacy and backup actions below it.
+     */
     private func configureAboutActions() {
+        addGuideLink("SLUG-ABOUT-RECIPES".localizedVariant,
+                     subtitle: "SLUG-ABOUT-RECIPES-DETAIL".localizedVariant,
+                     symbol: "book",
+                     color: .systemBlue,
+                     destination: "https://riftvalleysoftware.com/rvt-recipes/")
+        addGuideLink("SLUG-ABOUT-PRESETS".localizedVariant,
+                     subtitle: "SLUG-ABOUT-PRESETS-DETAIL".localizedVariant,
+                     symbol: "tray.and.arrow.down",
+                     color: .systemMint,
+                     destination: "https://riftvalleysoftware.com/rvt-presets/")
+
         guard let backupActions else { return }
 
         if let policyURL = URL(string: "https://riftvalleysoftware.com/privacy-policies/standalone-app-privacy-policy/") {
